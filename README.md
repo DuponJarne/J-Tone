@@ -1,6 +1,12 @@
 # J-Tone
 
-Personal browser guitar studio built for a **Candy Apple Red Squier Stratocaster** and a **Fender Mustang LT25** amplifier.
+Personal browser guitar studio built for my **Candy Apple Red Squier Stratocaster** and **Fender Mustang LT25** amplifier.
+
+## Why I Built This
+
+I love playing guitar in my free time, and I used to constantly switch between different apps and websites just to practice — one app for tuning, another for scales and chords, another for backing tracks, and searching online whenever I wanted to dial in a specific song's tone.
+
+I built **J-Tone** to make things easier for myself by bringing all the essential tools I actually use together into one clean site. On top of the everyday practice tools, I added **Song To Amp**: instead of searching online or explaining my gear setup every time I want to learn a song, I can now generate exact Mustang LT25 & Stratocaster settings straight from one place.
 
 ## Features
 
