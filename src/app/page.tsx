@@ -270,7 +270,7 @@ export default function HomePage() {
     },
     {
       id: "tuner",
-      label: "Tuner",
+      label: "Chromatic Tuner",
       mobileLabel: "Tuner",
       icon: AudioWaveform,
     },
@@ -282,7 +282,7 @@ export default function HomePage() {
     },
     {
       id: "fretboard",
-      label: "Fretboard",
+      label: "Fretboard Explorer",
       mobileLabel: "Fretboard",
       icon: Grid3X3,
     },
