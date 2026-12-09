@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: radial-gradient(circle at top, #171c26 0%, #0b0d10 55%);
+  color: #f3f4f6;
+  min-height: 100vh;
+}
+
+/* Strakke styling voor de fine-tune sliders */
+input[type="range"] {
+  accent-color: #991b1b;
+}
+
+@keyframes jt-reel-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-reel-spin {
+  animation: jt-reel-spin 4.2s linear infinite;
+}
