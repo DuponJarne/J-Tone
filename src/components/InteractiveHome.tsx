@@ -925,7 +925,7 @@ export function InteractiveHome({
               recentPresets.length > 0 ? "border-t border-white/[0.06] pt-6" : ""
             }`}
           >
-            <span>© {new Date().getFullYear()} J-Tone · Built by Jarne Dupoon</span>
+            <span>© {new Date().getFullYear()} J-Tone · Built by Jarne Dupon</span>
             <a
               href="https://github.com/DuponJarne"
               target="_blank"
