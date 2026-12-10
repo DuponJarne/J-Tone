@@ -512,26 +512,26 @@ export function InteractiveHome({
   return (
     <div className="min-h-screen w-full bg-[#050608] text-slate-100">
       {/* Ultra-minimalist full-bleed sticky topbar */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.06] bg-[#050608]/75 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-5 sm:px-10">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.06] bg-[#050608]/80 backdrop-blur-xl">
+        <div className="relative flex h-16 w-full items-center justify-between px-3 sm:px-6">
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="flex cursor-pointer items-center gap-2.5"
+            className="flex cursor-pointer items-center"
           >
-            <BrandLogo className="h-7 w-7" />
-            <span className="text-sm font-black tracking-[0.16em] text-white uppercase">
-              J-Tone
+            <BrandLogo className="h-8 w-8 shrink-0" frameless />
+            <span className="-ml-0.5 mt-1.5 text-2xl leading-none font-black tracking-[0.12em] text-white uppercase">
+              <span className="text-red-500">-</span>Tone
             </span>
           </button>
 
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav className="hidden items-center gap-1 md:absolute md:left-1/2 md:flex md:-translate-x-1/2">
             {CASSETTE_TAPES.map((tape) => (
               <button
                 key={tape.id}
                 type="button"
                 onClick={() => onNavigate(tape.id)}
-                className="cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-red-400"
+                className="cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-400 transition hover:bg-white/[0.06] hover:text-red-400"
               >
                 {tape.title}
               </button>

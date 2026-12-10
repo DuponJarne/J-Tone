@@ -363,19 +363,19 @@ export default function HomePage() {
     <div className="min-h-screen w-full bg-[#050608] text-slate-100">
       {/* Strakke sticky top-navbar (exact dezelfde stijl als op Home!) */}
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#050608]/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-5 sm:px-10">
+        <div className="relative flex h-16 w-full items-center justify-between px-3 sm:px-6">
           <button
             type="button"
             onClick={() => selectTool("home")}
-            className="flex cursor-pointer items-center gap-2.5"
+            className="flex cursor-pointer items-center"
           >
-            <BrandLogo className="h-7 w-7 shrink-0" />
-            <span className="text-sm font-black tracking-[0.16em] text-white uppercase">
-              J-Tone
+            <BrandLogo className="h-8 w-8 shrink-0" frameless />
+            <span className="-ml-0.5 mt-1.5 text-2xl leading-none font-black tracking-[0.12em] text-white uppercase">
+              <span className="text-red-500">-</span>Tone
             </span>
           </button>
 
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav className="hidden items-center gap-1 md:absolute md:left-1/2 md:flex md:-translate-x-1/2">
             {navItems.map((item) => {
               const isActive = activeTool === item.id;
               return (
@@ -383,7 +383,7 @@ export default function HomePage() {
                   key={item.id}
                   type="button"
                   onClick={() => selectTool(item.id)}
-                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
                     isActive
                       ? "bg-red-800 text-white shadow-[0_0_16px_rgba(153,27,27,0.4)]"
                       : "text-slate-400 hover:bg-white/[0.06] hover:text-red-300"
