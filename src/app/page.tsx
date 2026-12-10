@@ -6,7 +6,6 @@ import {
   Bookmark,
   Disc3,
   Grid3X3,
-  Home,
   Loader2,
   Music,
   SlidersHorizontal,
@@ -18,6 +17,7 @@ import { ChordRecognizer } from "@/components/ChordRecognizer";
 import { FretboardExplorer } from "@/components/FretboardExplorer";
 import { InteractiveHome, StudioTool } from "@/components/InteractiveHome";
 import { JamProgressions } from "@/components/JamProgressions";
+import { KineticHeading } from "@/components/KineticHeading";
 import { LockScreen } from "@/components/LockScreen";
 import { SavedPresets } from "@/components/SavedPresets";
 import { SongAutocomplete } from "@/components/SongAutocomplete";
@@ -394,69 +394,68 @@ export default function HomePage() {
               );
             })}
           </nav>
-
-          <button
-            type="button"
-            onClick={() => selectTool("home")}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-slate-300 transition hover:border-red-500/50 hover:text-white"
-          >
-            <Home className="h-3.5 w-3.5 text-red-400" />
-            <span>Home</span>
-          </button>
         </div>
       </header>
 
       {/* Hoofdinhoud (extra ruimte onderaan op mobiel voor de bottom tab bar) */}
-      <main className="px-3.5 pt-6 pb-24 sm:px-8 sm:pt-8 md:pb-12">
+      <main className="px-4 pt-8 pb-28 sm:px-8 sm:pt-10 md:pb-16">
         <div className="mx-auto max-w-5xl">
           {activeTool === "song-to-amp" ? (
             <>
-              {/* Header */}
-              <header className="mb-6 rounded-2xl border border-slate-800 bg-gradient-to-br from-[#161b24] to-[#0e1117] px-5 py-4 shadow-xl">
-                <h1 className="text-xl font-extrabold tracking-wide text-white uppercase sm:text-2xl">
-                  Song To Amp
-                </h1>
-                <p className="text-xs text-slate-400 sm:text-sm">
-                  Fender Mustang LT25 × Squier Stratocaster Tone Cheat Sheet
-                </p>
+              {/* Open studio header + inline underline tabs */}
+              <header className="mb-8 flex flex-col gap-5 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <KineticHeading
+                    text="Song To Amp"
+                    className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
+                  />
+                  <p className="mt-1 text-sm text-slate-400">
+                    Fender Mustang LT25 settings dialed for your Squier Stratocaster
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-6">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("generator")}
+                    className={`relative inline-flex cursor-pointer items-center gap-2 pb-1 text-sm font-semibold transition-colors duration-150 ${
+                      activeTab === "generator"
+                        ? "text-white"
+                        : "text-slate-500 hover:text-slate-200"
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-4 w-4" />
+                    <span>Tone Generator</span>
+                    {activeTab === "generator" && (
+                      <span className="absolute right-0 -bottom-[21px] left-0 h-[2px] bg-red-600" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("presets")}
+                    className={`relative inline-flex cursor-pointer items-center gap-2 pb-1 text-sm font-semibold transition-colors duration-150 ${
+                      activeTab === "presets"
+                        ? "text-white"
+                        : "text-slate-500 hover:text-slate-200"
+                    }`}
+                  >
+                    <Bookmark className="h-4 w-4" />
+                    <span>Saved Presets</span>
+                    <span className="font-mono text-xs text-slate-500 tabular-nums">
+                      {presets.length}
+                    </span>
+                    {activeTab === "presets" && (
+                      <span className="absolute right-0 -bottom-[21px] left-0 h-[2px] bg-red-600" />
+                    )}
+                  </button>
+                </div>
               </header>
 
-              {/* Tabs */}
-              <div className="mb-6 flex gap-2 border-b border-slate-800 pb-3">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("generator")}
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                    activeTab === "generator"
-                      ? "bg-red-800 text-white"
-                      : "bg-[#12161e] text-slate-300 hover:bg-slate-800"
-                  }`}
-                >
-                  <SlidersHorizontal className="h-4 w-4" />
-                  Tone Generator
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("presets")}
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                    activeTab === "presets"
-                      ? "bg-red-800 text-white"
-                      : "bg-[#12161e] text-slate-300 hover:bg-slate-800"
-                  }`}
-                >
-                  <Bookmark className="h-4 w-4" />
-                  Saved Presets ({presets.length})
-                </button>
-              </div>
-
               {activeTab === "generator" ? (
-                <div className="space-y-6">
-                  {/* Input form */}
-                  <form
-                    onSubmit={handleGenerate}
-                    className="rounded-2xl border border-slate-800 bg-[#12161e] p-5 shadow-lg"
-                  >
+                <div className="space-y-10">
+                  {/* Open studio input console (no heavy outer box) */}
+                  <form onSubmit={handleGenerate} className="space-y-5">
                     <SongAutocomplete
                       onSelect={(pickedArtist, pickedSong) => {
                         setArtist(pickedArtist);
@@ -468,7 +467,7 @@ export default function HomePage() {
                       <div>
                         <label
                           htmlFor="artist-input"
-                          className="mb-1.5 block text-xs font-semibold tracking-wider text-slate-300 uppercase"
+                          className="mb-2 block text-xs font-medium text-slate-400"
                         >
                           Artist
                         </label>
@@ -478,14 +477,14 @@ export default function HomePage() {
                           value={artist}
                           onChange={(e) => setArtist(e.target.value)}
                           placeholder="e.g. Dire Straits, John Mayer, Metallica..."
-                          className="w-full rounded-lg border border-slate-700 bg-[#0b0e14] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"
+                          className="w-full rounded-lg border border-white/[0.09] bg-white/[0.03] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-[border-color,background-color] duration-150 focus:border-red-500/70 focus:bg-white/[0.045] focus:outline-none"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor="song-input"
-                          className="mb-1.5 block text-xs font-semibold tracking-wider text-slate-300 uppercase"
+                          className="mb-2 block text-xs font-medium text-slate-400"
                         >
                           Song
                         </label>
@@ -495,24 +494,24 @@ export default function HomePage() {
                           value={song}
                           onChange={(e) => setSong(e.target.value)}
                           placeholder="e.g. Sultans of Swing, Under the Bridge..."
-                          className="w-full rounded-lg border border-slate-700 bg-[#0b0e14] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"
+                          className="w-full rounded-lg border border-white/[0.09] bg-white/[0.03] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-[border-color,background-color] duration-150 focus:border-red-500/70 focus:bg-white/[0.045] focus:outline-none"
                         />
                       </div>
                     </div>
 
-                    <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
                       <div className="sm:col-span-2">
                         <label
                           htmlFor="pickup-select"
-                          className="mb-1.5 block text-xs font-semibold tracking-wider text-slate-300 uppercase"
+                          className="mb-2 block text-xs font-medium text-slate-400"
                         >
-                          Pickup Position (5-way switch)
+                          Pickup position (5-way switch)
                         </label>
                         <select
                           id="pickup-select"
                           value={pickupChoice}
                           onChange={(e) => setPickupChoice(e.target.value)}
-                          className="w-full rounded-lg border border-slate-700 bg-[#0b0e14] px-3.5 py-2.5 text-sm text-white focus:border-red-500 focus:outline-none"
+                          className="w-full rounded-lg border border-white/[0.09] bg-[#0b0d12] px-3.5 py-2.5 text-sm text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
                         >
                           {PICKUP_OPTIONS.map((option) => (
                             <option key={option} value={option}>
@@ -522,7 +521,7 @@ export default function HomePage() {
                         </select>
                       </div>
 
-                      <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-800 bg-[#0b0e14] px-3.5 py-2.5 text-sm text-slate-200">
+                      <label className="flex h-[42px] cursor-pointer items-center gap-2.5 rounded-lg border border-white/[0.09] bg-white/[0.02] px-3.5 text-sm text-slate-300 transition-colors duration-150 hover:border-white/[0.16] hover:text-white">
                         <input
                           type="checkbox"
                           checked={isHss}
@@ -533,12 +532,12 @@ export default function HomePage() {
                       </label>
                     </div>
 
-                    <div className="mt-4">
+                    <div>
                       <label
                         htmlFor="extra-instructions-input"
-                        className="mb-1.5 block text-xs font-semibold tracking-wider text-slate-300 uppercase"
+                        className="mb-2 block text-xs font-medium text-slate-400"
                       >
-                        Extra Instructions (Optional)
+                        Extra instructions (optional)
                       </label>
                       <input
                         id="extra-instructions-input"
@@ -546,52 +545,50 @@ export default function HomePage() {
                         value={extraInstructions}
                         onChange={(e) => setExtraInstructions(e.target.value)}
                         placeholder="e.g. Solo tone only, live version, warmer for low bedroom volume..."
-                        className="w-full rounded-lg border border-slate-700 bg-[#0b0e14] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"
+                        className="w-full rounded-lg border border-white/[0.09] bg-white/[0.03] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-[border-color,background-color] duration-150 focus:border-red-500/70 focus:bg-white/[0.045] focus:outline-none"
                       />
                     </div>
 
                     {error && (
-                      <p className="mt-3 text-sm font-medium text-red-400">{error}</p>
+                      <p className="text-sm font-medium text-red-400">{error}</p>
                     )}
 
-                    <button
-                      type="submit"
-                      disabled={isLoading}
-                      className="mt-5 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-800 px-5 py-3 text-sm font-extrabold tracking-wide text-white uppercase shadow-[0_0_24px_rgba(153,27,27,0.38)] transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Analyzing guitar tone for Mustang LT25...
-                        </>
-                      ) : (
-                        <>
-                          <Zap className="h-4 w-4" />
-                          Generate LT25 Settings
-                        </>
-                      )}
-                    </button>
+                    <div className="pt-1">
+                      <button
+                        type="submit"
+                        disabled={isLoading}
+                        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-red-800 px-6 py-3 text-sm font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-red-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                      >
+                        {isLoading ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span>Analyzing tone for Mustang LT25...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Zap className="h-4 w-4" />
+                            <span>Generate LT25 Settings</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </form>
 
                   {/* Amp Cheat Sheet */}
-                  {currentTone ? (
-                    <CheatSheet
-                      tone={currentTone}
-                      knobs={knobs}
-                      notes={notes}
-                      isFavorited={Boolean(matchingPreset)}
-                      isRefining={isRefining}
-                      onKnobChange={handleKnobChange}
-                      onNotesChange={setNotes}
-                      onSave={handleSaveCurrent}
-                      onToggleFavorite={handleToggleFavorite}
-                      onRefineWithAi={handleRefineWithAi}
-                    />
-                  ) : (
-                    <div className="rounded-2xl border border-dashed border-slate-800 bg-[#12161e]/50 p-8 text-center text-sm text-slate-400">
-                      Search for a{" "}
-                      <strong className="text-slate-200">song or artist</strong> above and
-                      click <strong className="text-red-400">Generate LT25 Settings</strong>.
+                  {currentTone && (
+                    <div className="border-t border-white/[0.08] pt-8">
+                      <CheatSheet
+                        tone={currentTone}
+                        knobs={knobs}
+                        notes={notes}
+                        isFavorited={Boolean(matchingPreset)}
+                        isRefining={isRefining}
+                        onKnobChange={handleKnobChange}
+                        onNotesChange={setNotes}
+                        onSave={handleSaveCurrent}
+                        onToggleFavorite={handleToggleFavorite}
+                        onRefineWithAi={handleRefineWithAi}
+                      />
                     </div>
                   )}
                 </div>
@@ -605,12 +602,13 @@ export default function HomePage() {
             </>
           ) : activeTool === "tuner" ? (
             <>
-              <header className="mb-6 rounded-2xl border border-slate-800 bg-gradient-to-br from-[#161b24] to-[#0e1117] px-5 py-4 shadow-xl">
-                <h1 className="text-xl font-extrabold tracking-wide text-white uppercase sm:text-2xl">
-                  Tuner
-                </h1>
-                <p className="text-xs text-slate-400 sm:text-sm">
-                  Chromatic guitar tuner with exact frequency (Hz), cents meter, and reference tones
+              <header className="mb-8 border-b border-white/[0.08] pb-5">
+                <KineticHeading
+                  text="Chromatic Tuner"
+                  className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
+                />
+                <p className="mt-1 text-sm text-slate-400">
+                  Real-time pitch detection in Hz, cents meter, and reference strings
                 </p>
               </header>
 
@@ -618,11 +616,12 @@ export default function HomePage() {
             </>
           ) : activeTool === "chord-recognizer" ? (
             <>
-              <header className="mb-6 rounded-2xl border border-slate-800 bg-gradient-to-br from-[#161b24] to-[#0e1117] px-5 py-4 shadow-xl">
-                <h1 className="text-xl font-extrabold tracking-wide text-white uppercase sm:text-2xl">
-                  Chord Recognizer
-                </h1>
-                <p className="text-xs text-slate-400 sm:text-sm">
+              <header className="mb-8 border-b border-white/[0.08] pb-5">
+                <KineticHeading
+                  text="Chord Recognizer"
+                  className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
+                />
+                <p className="mt-1 text-sm text-slate-400">
                   Live chord detection and 12-note chroma spectrum via microphone or audio interface
                 </p>
               </header>
@@ -631,12 +630,13 @@ export default function HomePage() {
             </>
           ) : activeTool === "fretboard" ? (
             <>
-              <header className="mb-6 rounded-2xl border border-slate-800 bg-gradient-to-br from-[#161b24] to-[#0e1117] px-5 py-4 shadow-xl">
-                <h1 className="text-xl font-extrabold tracking-wide text-white uppercase sm:text-2xl">
-                  Fretboard Explorer
-                </h1>
-                <p className="text-xs text-slate-400 sm:text-sm">
-                  Explore every scale and chord across the fretboard with alternate tunings, intervals, and audio
+              <header className="mb-8 border-b border-white/[0.08] pb-5">
+                <KineticHeading
+                  text="Fretboard Explorer"
+                  className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
+                />
+                <p className="mt-1 text-sm text-slate-400">
+                  Every scale and chord across the neck with alternate tunings, intervals, and plucked audio
                 </p>
               </header>
 
@@ -648,12 +648,13 @@ export default function HomePage() {
             </>
           ) : (
             <>
-              <header className="mb-6 rounded-2xl border border-slate-800 bg-gradient-to-br from-[#161b24] to-[#0e1117] px-5 py-4 shadow-xl">
-                <h1 className="text-xl font-extrabold tracking-wide text-white uppercase sm:text-2xl">
-                  Jam & Backing Progressions
-                </h1>
-                <p className="text-xs text-slate-400 sm:text-sm">
-                  Pick a key and style, jam along to a live backing loop, and jump straight to the matching solo scale
+              <header className="mb-8 border-b border-white/[0.08] pb-5">
+                <KineticHeading
+                  text="Jam & Backing"
+                  className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
+                />
+                <p className="mt-1 text-sm text-slate-400">
+                  Studio-sampled backing band with live chord switches and matching solo scales
                 </p>
               </header>
 

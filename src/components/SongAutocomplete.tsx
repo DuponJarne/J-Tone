@@ -79,17 +79,16 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
   }
 
   return (
-    <div ref={containerRef} className="relative mb-4">
+    <div ref={containerRef} className="relative mb-5">
       <label
         htmlFor="song-search-input"
-        className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-red-400 uppercase"
+        className="mb-2 block text-xs font-medium text-slate-400"
       >
-        <Search className="h-3.5 w-3.5" />
-        Search official song or artist (auto-fill)
+        Search song or artist
       </label>
 
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
         <input
           id="song-search-input"
           type="text"
@@ -101,9 +100,9 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
           onKeyDown={(e) => {
             if (e.key === "Escape") setIsOpen(false);
           }}
-          placeholder="Type e.g. 'let it be beatles' or 'sultans of swing' and pick from the list..."
+          placeholder="Type e.g. 'let it be beatles' or 'sultans of swing'..."
           autoComplete="off"
-          className="w-full rounded-lg border border-red-500/40 bg-[#0b0e14] py-2.5 pr-10 pl-10 text-sm text-white placeholder-slate-500 focus:border-red-400 focus:outline-none"
+          className="w-full rounded-lg border border-white/[0.11] bg-white/[0.03] py-3 pr-10 pl-10 text-sm text-white placeholder-slate-500 transition-[border-color,background-color] duration-150 focus:border-red-500/70 focus:bg-white/[0.045] focus:outline-none"
         />
 
         {isSearching ? (

@@ -2,17 +2,51 @@
 
 :root {
   color-scheme: dark;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+html,
 body {
-  background: radial-gradient(circle at top, #171c26 0%, #0b0d10 55%);
+  background-color: #050608;
   color: #f3f4f6;
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Strakke styling voor de fine-tune sliders */
+::selection {
+  background-color: rgba(153, 27, 27, 0.55);
+  color: #ffffff;
+}
+
+/* Subtle dark studio scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #050608;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* Fine-tune range sliders */
 input[type="range"] {
-  accent-color: #991b1b;
+  accent-color: #b91c1c;
+}
+
+/* Focus rings */
+:focus-visible {
+  outline: 2px solid rgba(185, 28, 28, 0.75);
+  outline-offset: 2px;
 }
 
 @keyframes jt-reel-spin {

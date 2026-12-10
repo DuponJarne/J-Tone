@@ -172,26 +172,26 @@ export function FretboardExplorer({
   const headingTitle = `${rootName} ${activeDef.name.toLowerCase()}`;
 
   return (
-    <div className="space-y-5">
-      {/* Bovenste bedieningsbalk */}
-      <section className="rounded-2xl border border-slate-800 bg-[#12161e] p-4 shadow-lg sm:p-5">
+    <div className="divide-y divide-white/[0.08]">
+      {/* Open control strip */}
+      <section className="pb-6">
         <div className="flex flex-wrap items-end gap-3 sm:gap-4">
           {/* Scale / Chord toggle */}
           <div>
-            <div className="mb-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+            <div className="mb-2 text-xs font-medium text-slate-400">
               Mode
             </div>
-            <div className="inline-flex rounded-xl border border-slate-800 bg-[#0b0e14] p-1">
+            <div className="inline-flex rounded-lg border border-white/[0.09] bg-white/[0.02] p-0.5">
               <button
                 type="button"
                 onClick={() => {
                   clearPlaybackTimers();
                   setMode("scale");
                 }}
-                className={`cursor-pointer rounded-lg px-4 py-1.5 text-sm font-bold transition ${
-                    mode === "scale"
-                      ? "bg-red-800 text-white"
-                      : "text-slate-300 hover:text-white"
+                className={`cursor-pointer rounded-md px-3.5 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
+                  mode === "scale"
+                    ? "bg-red-800 text-white"
+                    : "text-slate-400 hover:text-white"
                 }`}
               >
                 Scale
@@ -202,10 +202,10 @@ export function FretboardExplorer({
                   clearPlaybackTimers();
                   setMode("chord");
                 }}
-                className={`cursor-pointer rounded-lg px-4 py-1.5 text-sm font-bold transition ${
+                className={`cursor-pointer rounded-md px-3.5 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                   mode === "chord"
                     ? "bg-red-800 text-white"
-                    : "text-slate-300 hover:text-white"
+                    : "text-slate-400 hover:text-white"
                 }`}
               >
                 Chord
@@ -217,7 +217,7 @@ export function FretboardExplorer({
           <div className="w-24">
             <label
               htmlFor="fb-root"
-              className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-400 uppercase"
+              className="mb-2 block text-xs font-medium text-slate-400"
             >
               Root
             </label>
@@ -228,7 +228,7 @@ export function FretboardExplorer({
                 clearPlaybackTimers();
                 setRootIndex(Number(e.target.value));
               }}
-              className="w-full rounded-xl border border-slate-700 bg-[#0b0e14] px-3 py-2 text-sm font-bold text-white focus:border-red-500 focus:outline-none"
+              className="w-full rounded-lg border border-white/[0.09] bg-[#0b0d12] px-3 py-2 text-sm font-semibold text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
             >
               {CHROMATIC_NOTES.map((note, idx) => (
                 <option key={note} value={idx}>
@@ -238,11 +238,11 @@ export function FretboardExplorer({
             </select>
           </div>
 
-          {/* Scale of Chord selector */}
+          {/* Scale or Chord selector */}
           <div className="min-w-[190px] flex-1">
             <label
               htmlFor="fb-pattern"
-              className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-400 uppercase"
+              className="mb-2 block text-xs font-medium text-slate-400"
             >
               {mode === "scale" ? "Scale" : "Chord"}
             </label>
@@ -254,7 +254,7 @@ export function FretboardExplorer({
                   clearPlaybackTimers();
                   setScaleId(e.target.value);
                 }}
-                className="w-full rounded-xl border border-slate-700 bg-[#0b0e14] px-3.5 py-2 text-sm font-semibold text-white focus:border-red-500 focus:outline-none"
+                className="w-full rounded-lg border border-white/[0.09] bg-[#0b0d12] px-3.5 py-2 text-sm font-medium text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
               >
                 {SCALES.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -270,7 +270,7 @@ export function FretboardExplorer({
                   clearPlaybackTimers();
                   setChordId(e.target.value);
                 }}
-                className="w-full rounded-xl border border-slate-700 bg-[#0b0e14] px-3.5 py-2 text-sm font-semibold text-white focus:border-red-500 focus:outline-none"
+                className="w-full rounded-lg border border-white/[0.09] bg-[#0b0d12] px-3.5 py-2 text-sm font-medium text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
               >
                 {CHORDS.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -285,7 +285,7 @@ export function FretboardExplorer({
           <div className="min-w-[230px] flex-1">
             <label
               htmlFor="fb-tuning"
-              className="mb-1.5 block text-[11px] font-semibold tracking-wider text-slate-400 uppercase"
+              className="mb-2 block text-xs font-medium text-slate-400"
             >
               Tuning
             </label>
@@ -293,7 +293,7 @@ export function FretboardExplorer({
               id="fb-tuning"
               value={tuningId}
               onChange={(e) => setTuningId(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-[#0b0e14] px-3.5 py-2 text-sm font-semibold text-white focus:border-red-500 focus:outline-none"
+              className="w-full rounded-lg border border-white/[0.09] bg-[#0b0d12] px-3.5 py-2 text-sm font-medium text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
             >
               {TUNINGS.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -305,17 +305,17 @@ export function FretboardExplorer({
         </div>
       </section>
 
-      {/* Info- & afspeelbalk */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-gradient-to-r from-[#131822] to-[#0c0f15] px-5 py-4 shadow-lg">
+      {/* Formula + Display Toggle + Play */}
+      <section className="flex flex-wrap items-center justify-between gap-4 py-6">
         <div>
-          <h2 className="text-2xl font-extrabold tracking-tight text-red-400 sm:text-3xl">
+          <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
             {headingTitle}
           </h2>
-          <div className="mt-2 flex flex-wrap items-center gap-3.5">
+          <div className="mt-2.5 flex flex-wrap items-center gap-4">
             {formulaNotes.map((item) => (
               <div key={`${item.note}-${item.interval}`} className="text-center">
                 <div
-                  className={`font-mono text-sm font-extrabold ${
+                  className={`font-mono text-sm font-bold ${
                     item.isRoot ? "text-red-400" : "text-slate-100"
                   }`}
                 >
@@ -331,14 +331,14 @@ export function FretboardExplorer({
 
         <div className="flex flex-wrap items-center gap-3">
           {/* Notes / Intervals toggle */}
-          <div className="inline-flex rounded-xl border border-slate-800 bg-[#0b0e14] p-1">
+          <div className="inline-flex rounded-lg border border-white/[0.09] bg-white/[0.02] p-0.5">
             <button
               type="button"
               onClick={() => setDisplayMode("notes")}
-              className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                 displayMode === "notes"
                   ? "bg-red-800 text-white"
-                  : "text-slate-300 hover:text-white"
+                  : "text-slate-400 hover:text-white"
               }`}
             >
               Notes
@@ -346,10 +346,10 @@ export function FretboardExplorer({
             <button
               type="button"
               onClick={() => setDisplayMode("intervals")}
-              className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+              className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                 displayMode === "intervals"
                   ? "bg-red-800 text-white"
-                  : "text-slate-300 hover:text-white"
+                  : "text-slate-400 hover:text-white"
               }`}
             >
               Intervals
@@ -360,37 +360,37 @@ export function FretboardExplorer({
           <button
             type="button"
             onClick={handlePlayPattern}
-            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold tracking-wide uppercase transition ${
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-[transform,background-color] duration-150 active:scale-[0.97] ${
               isPlaying
-                ? "border border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700"
+                ? "border border-white/[0.15] bg-white/[0.06] text-white hover:bg-white/[0.1]"
                 : "bg-red-800 text-white hover:bg-red-700"
             }`}
           >
             {isPlaying ? (
               <>
                 <Square className="h-3.5 w-3.5 fill-current" />
-                Stop
+                <span>Stop</span>
               </>
             ) : (
               <>
                 <Play className="h-3.5 w-3.5 fill-current" />
-                {mode === "scale" ? "Play scale" : "Play chord"}
+                <span>{mode === "scale" ? "Play scale" : "Play chord"}</span>
               </>
             )}
           </button>
         </div>
       </section>
 
-      {/* Interactief Fretboard (Fret 0 t/m 15) */}
-      <section className="rounded-2xl border border-slate-800 bg-[#0e1218] p-4 shadow-xl sm:p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+      {/* Interactive Fretboard (Fret 0 - 15) */}
+      <section className="pt-6">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-red-700" />
+              <span className="h-2.5 w-2.5 rounded-full bg-red-600" />
               Root ({rootName})
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-slate-100" />
+              <span className="h-2.5 w-2.5 rounded-full bg-slate-100" />
               {mode === "scale" ? "Scale note" : "Chord note"}
             </span>
           </div>
@@ -403,7 +403,7 @@ export function FretboardExplorer({
         <div className="overflow-x-auto pb-2">
           <div className="min-w-[820px]">
             {/* Fretboard body */}
-            <div className="relative rounded-xl border border-slate-800 bg-gradient-to-b from-[#241710] via-[#1b110c] to-[#241710] py-2 shadow-inner">
+            <div className="relative rounded-xl border border-white/[0.09] bg-gradient-to-b from-[#241710] via-[#1b110c] to-[#241710] py-2">
               {/* Inlay dots op de achtergrond */}
               <div className="pointer-events-none absolute inset-0 grid grid-cols-[42px_46px_repeat(15,minmax(0,1fr))]">
                 <div />

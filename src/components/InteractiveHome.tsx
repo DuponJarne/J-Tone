@@ -206,6 +206,7 @@ export function InteractiveHome({
   onOpenPreset,
 }: InteractiveHomeProps) {
   const [heroProgress, setHeroProgress] = useState(0);
+  const [pageScrollProgress, setPageScrollProgress] = useState(0);
   const [mouseTilt, setMouseTilt] = useState({ rx: 0, ry: 0, mx: 50, my: 50 });
   const [scrollTapeIdx, setScrollTapeIdx] = useState(0);
   const [hoveredTapeIdx, setHoveredTapeIdx] = useState<number | null>(null);
@@ -256,6 +257,14 @@ export function InteractiveHome({
   // 2. Scroll listener for Hero parallax & Cassette Rack active tape selection
   useEffect(() => {
     const onScroll = () => {
+      const totalScrollable = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+      setPageScrollProgress(
+        Math.max(0, Math.min(1, window.scrollY / totalScrollable))
+      );
+
       const heroTrack = heroTrackRef.current;
       if (heroTrack) {
         const rect = heroTrack.getBoundingClientRect();
@@ -547,6 +556,13 @@ export function InteractiveHome({
             <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
         </div>
+
+        {/* Subtiele 2px scroll-progress haarlijn */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] origin-left bg-red-600 will-change-transform"
+          style={{ transform: `scaleX(${pageScrollProgress})` }}
+        />
       </header>
 
       {/* ================================================================= */}
@@ -633,14 +649,6 @@ export function InteractiveHome({
                 <span>Tape Rack</span>
               </button>
             </div>
-          </div>
-
-          <div className="relative z-10 mx-auto flex w-full max-w-[1440px] items-center justify-between border-t border-white/[0.08] px-6 py-4 font-mono text-[11px] tracking-[0.2em] text-slate-400 uppercase sm:px-12">
-            <span>3x SINGLE-COIL · 5-WAY BLADE</span>
-            <span className="inline-flex items-center gap-2 text-red-400">
-              <ArrowDown className="h-3.5 w-3.5 animate-bounce" />
-              Scroll
-            </span>
           </div>
         </div>
       </section>
