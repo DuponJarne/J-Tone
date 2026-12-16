@@ -21,7 +21,6 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Sluit dropdown bij klik buiten het zoekveld
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
@@ -35,7 +34,6 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Debounced zoeken via /api/search-songs
   useEffect(() => {
     const trimmed = query.trim();
     if (trimmed.length < 2) {
@@ -79,16 +77,16 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
   }
 
   return (
-    <div ref={containerRef} className="relative mb-5">
+    <div ref={containerRef} className="relative">
       <label
         htmlFor="song-search-input"
-        className="mb-2 block text-xs font-medium text-slate-400"
+        className="mb-1.5 block font-mono text-[11px] font-medium tracking-[0.12em] text-[#9e968c] uppercase"
       >
-        Search song or artist
+        Track Lookup
       </label>
 
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6f685f]" />
         <input
           id="song-search-input"
           type="text"
@@ -100,13 +98,13 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
           onKeyDown={(e) => {
             if (e.key === "Escape") setIsOpen(false);
           }}
-          placeholder="Type e.g. 'let it be beatles' or 'sultans of swing'..."
+          placeholder="Search any song or artist (e.g. Sultans of Swing, Slow Dancing in a Burning Room)..."
           autoComplete="off"
-          className="w-full rounded-lg border border-white/[0.11] bg-white/[0.03] py-3 pr-10 pl-10 text-sm text-white placeholder-slate-500 transition-[border-color,background-color] duration-150 focus:border-red-500/70 focus:bg-white/[0.045] focus:outline-none"
+          className="jt-input w-full rounded-lg py-3 pr-10 pl-10 text-sm"
         />
 
         {isSearching ? (
-          <Loader2 className="absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 animate-spin text-red-400" />
+          <Loader2 className="absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 animate-spin text-[#ef4444]" />
         ) : query ? (
           <button
             type="button"
@@ -116,7 +114,7 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
               setIsOpen(false);
             }}
             aria-label="Clear search"
-            className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-slate-500 hover:text-slate-200"
+            className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#6f685f] transition-colors hover:text-[#f5f1ea]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -124,37 +122,40 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
       </div>
 
       {isOpen && (
-        <div className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-slate-700 bg-[#141923] shadow-2xl">
+        <div
+          style={{ transformOrigin: "top center" }}
+          className="jt-panel absolute z-30 mt-2 w-full overflow-hidden rounded-xl shadow-[0_24px_48px_-16px_rgba(0,0,0,0.9)]"
+        >
           {results.length === 0 ? (
-            <div className="px-4 py-3 text-xs text-slate-400">
-              No songs found — you can still type Artist and Song manually below.
+            <div className="px-4 py-3 text-xs text-[#9e968c]">
+              No tracks found — enter Artist and Song manually below.
             </div>
           ) : (
-            <ul className="divide-y divide-slate-800/80">
+            <ul className="divide-y divide-[#f5f1ea]/[0.06]">
               {results.map((item) => (
                 <li key={`${item.artist}-${item.song}`}>
                   <button
                     type="button"
                     onClick={() => handlePick(item)}
-                    className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left transition hover:bg-red-500/10"
+                    className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-[#ef4444]/[0.08]"
                   >
                     {item.artwork ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={item.artwork}
                         alt=""
-                        className="h-9 w-9 shrink-0 rounded-md object-cover ring-1 ring-slate-700"
+                        className="h-9 w-9 shrink-0 rounded-md object-cover ring-1 ring-[#f5f1ea]/12"
                       />
                     ) : (
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-800 text-slate-400">
+                      <div className="jt-well flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[#6f685f]">
                         <Music className="h-4 w-4" />
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold text-white">
+                      <div className="truncate text-sm font-semibold text-[#f5f1ea]">
                         {item.song}
                       </div>
-                      <div className="truncate text-xs text-slate-400">
+                      <div className="truncate text-xs text-[#9e968c]">
                         {item.artist}
                         {item.album ? ` · ${item.album}` : ""}
                       </div>

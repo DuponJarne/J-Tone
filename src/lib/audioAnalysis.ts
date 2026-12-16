@@ -43,6 +43,7 @@ export interface PitchResult {
   cents: number; // -50 tot +50
   midi: number;
   rms: number;
+  clarity: number; // 0..1 NSDF piek-kwaliteit
 }
 
 export interface ChordResult {
@@ -66,85 +67,107 @@ export function computeRms(buffer: Float32Array): number {
 }
 
 /**
- * Detecteer grondtoon (Hz) met genormaliseerde autocorrelatie + parabolische interpolatie.
- * Geoptimaliseerd voor gitaarfrequenties (65 Hz t/m 1200 Hz).
+ * Detecteer grondtoon (Hz) met McLeod Pitch Method (NSDF + key-maxima + parabolische interpolatie).
+ * Geoptimaliseerd voor gitaar op laptop- en telefoonmicrofoons (65 Hz t/m 1200 Hz).
  */
 export function detectPitch(
   buffer: Float32Array,
   sampleRate: number,
-  minRms = 0.012
+  minRms = 0.006,
+  minClarity = 0.58
 ): PitchResult | null {
-  const rms = computeRms(buffer);
+  const size = buffer.length;
+
+  // 1. Verwijder DC-offset (veel laptop/telefoon-microfoons hebben een kleine DC-shift)
+  let mean = 0;
+  for (let i = 0; i < size; i++) {
+    mean += buffer[i];
+  }
+  mean /= size;
+
+  const centered = new Float32Array(size);
+  let sumSq = 0;
+  for (let i = 0; i < size; i++) {
+    const v = buffer[i] - mean;
+    centered[i] = v;
+    sumSq += v * v;
+  }
+  const rms = Math.sqrt(sumSq / size);
   if (rms < minRms) return null;
 
-  const size = buffer.length;
-  const minLag = Math.floor(sampleRate / 1200); // ~1200 Hz bovengrens
+  const minLag = Math.max(2, Math.floor(sampleRate / 1200)); // ~1200 Hz bovengrens
   const maxLag = Math.min(Math.floor(sampleRate / 65), Math.floor(size / 2)); // ~65 Hz ondergrens
 
-  const correlations = new Float32Array(maxLag + 1);
+  // Gebruik een stevig venster van max 2048 samples voor snelle, vloeiende 60fps berekening op mobiel
+  const windowSize = Math.min(size - maxLag, 2048);
+  if (windowSize < 256) return null;
+
+  const nsdf = new Float32Array(maxLag + 1);
 
   for (let lag = minLag; lag <= maxLag; lag++) {
-    let diff = 0;
+    let acf = 0;
     let energy = 0;
-    const limit = size - lag;
-    for (let i = 0; i < limit; i++) {
-      const a = buffer[i];
-      const b = buffer[i + lag];
-      const d = a - b;
-      diff += d * d;
+    for (let i = 0; i < windowSize; i++) {
+      const a = centered[i];
+      const b = centered[i + lag];
+      acf += a * b;
       energy += a * a + b * b;
     }
-    // Normalized Square Difference Function (NSDF): 1.0 = perfecte periodieke match
-    correlations[lag] = energy > 0 ? 1 - diff / energy : 0;
+    // NSDF: (2 * acf) / energy in bereik [-1, 1]
+    nsdf[lag] = energy > 0 ? (2 * acf) / energy : 0;
   }
 
-  // Zoek eerste sterke piek (voorkomt octaaf-fouten naar lagere sub-harmonischen)
-  let bestLag = -1;
-  let bestVal = 0;
-  const peakThreshold = 0.62;
+  // 2. McLeod Pitch Method: vind alle positieve key-maxima tussen nuldoorgangen
+  const peaks: { lag: number; val: number }[] = [];
+  let posStart = false;
+  let curMaxLag = -1;
+  let curMaxVal = 0;
 
-  let inPeak = false;
-  let localBestLag = -1;
-  let localBestVal = 0;
-
-  for (let lag = minLag + 1; lag < maxLag; lag++) {
-    const val = correlations[lag];
-    if (val > peakThreshold) {
-      inPeak = true;
-      if (val > localBestVal) {
-        localBestVal = val;
-        localBestLag = lag;
+  for (let lag = minLag; lag <= maxLag; lag++) {
+    const val = nsdf[lag];
+    if (val > 0) {
+      if (!posStart) {
+        posStart = true;
+        curMaxLag = lag;
+        curMaxVal = val;
+      } else if (val > curMaxVal) {
+        curMaxLag = lag;
+        curMaxVal = val;
       }
-    } else if (inPeak) {
-      // Einde van een piek boven threshold
-      if (localBestVal > bestVal * 0.92 && bestLag === -1) {
-        bestLag = localBestLag;
-        bestVal = localBestVal;
-        break;
+    } else if (posStart) {
+      if (curMaxLag > minLag && curMaxLag < maxLag) {
+        peaks.push({ lag: curMaxLag, val: curMaxVal });
       }
-      if (localBestVal > bestVal) {
-        bestVal = localBestVal;
-        bestLag = localBestLag;
-      }
-      inPeak = false;
-      localBestVal = 0;
-      localBestLag = -1;
+      posStart = false;
+      curMaxLag = -1;
+      curMaxVal = 0;
     }
   }
-
-  if (bestLag === -1 && localBestLag !== -1) {
-    bestLag = localBestLag;
-    bestVal = localBestVal;
+  if (posStart && curMaxLag > minLag && curMaxLag < maxLag) {
+    peaks.push({ lag: curMaxLag, val: curMaxVal });
   }
 
-  if (bestLag <= minLag || bestLag >= maxLag || bestVal < 0.55) {
-    return null;
+  if (peaks.length === 0) return null;
+
+  let globalMax = 0;
+  for (const p of peaks) {
+    if (p.val > globalMax) globalMax = p.val;
   }
 
-  // Parabolische interpolatie voor sub-sample precisie
-  const y1 = correlations[bestLag - 1];
-  const y2 = correlations[bestLag];
-  const y3 = correlations[bestLag + 1];
+  // Clarity-drempel filtert kamerruis en aanslag-tikken weg, maar pikt echte gitaarsnaren strak op
+  if (globalMax < minClarity) return null;
+
+  // Kies de eerste piek die >= 88% van het globale maximum haalt (voorkomt octaaffouten)
+  const threshold = globalMax * 0.88;
+  const chosen = peaks.find((p) => p.val >= threshold);
+  if (!chosen) return null;
+
+  const bestLag = chosen.lag;
+
+  // 3. Parabolische interpolatie voor sub-sample precisie (< 0.5 cent nauwkeurig)
+  const y1 = nsdf[bestLag - 1];
+  const y2 = nsdf[bestLag];
+  const y3 = nsdf[bestLag + 1];
   const denom = y1 - 2 * y2 + y3;
   const shift = denom !== 0 ? (0.5 * (y1 - y3)) / denom : 0;
   const refinedLag = bestLag + Math.max(-0.5, Math.min(0.5, shift));
@@ -165,6 +188,7 @@ export function detectPitch(
     cents,
     midi,
     rms,
+    clarity: globalMax,
   };
 }
 
@@ -187,91 +211,185 @@ const CHORD_TEMPLATES: ChordTemplate[] = [
 ];
 
 /**
- * Bereken 12-toons chroma-vector uit FFT-magnitudes (dB-waarden uit getFloatFrequencyData).
+ * Bereken zowel de volledige 12-toons chroma-vector als de bas-chroma (75–230 Hz)
+ * met lokale piek-detectie (negeert ruisvloer & filtert 3e-harmonische bleed).
+ */
+export function computeGuitarChroma(
+  freqDb: Float32Array,
+  sampleRate: number,
+  fftSize: number
+): { chroma: number[]; bassChroma: number[] } {
+  const chroma = new Array<number>(12).fill(0);
+  const bassChroma = new Array<number>(12).fill(0);
+  const binHz = sampleRate / fftSize;
+
+  const minBin = Math.max(2, Math.floor(75 / binHz));
+  const maxBin = Math.min(freqDb.length - 3, Math.ceil(1350 / binHz));
+
+  let dbSum = 0;
+  let dbCount = 0;
+  for (let b = minBin; b <= maxBin; b++) {
+    const v = freqDb[b];
+    if (Number.isFinite(v)) {
+      dbSum += v;
+      dbCount++;
+    }
+  }
+  const avgFloor = dbCount > 0 ? dbSum / dbCount : -85;
+  const peakFloor = Math.max(-84, avgFloor + 6);
+
+  for (let bin = minBin; bin <= maxBin; bin++) {
+    const db = freqDb[bin];
+    if (!Number.isFinite(db) || db < peakFloor) continue;
+
+    // Alleen echte lokale spectrale pieken meenemen
+    if (db < freqDb[bin - 1] || db < freqDb[bin + 1]) continue;
+
+    const alpha = freqDb[bin - 1];
+    const beta = db;
+    const gamma = freqDb[bin + 1];
+    const denom = alpha - 2 * beta + gamma;
+    const offset = denom !== 0 ? (0.5 * (alpha - gamma)) / denom : 0;
+    const refinedBin = bin + Math.max(-0.5, Math.min(0.5, offset));
+
+    const freq = refinedBin * binHz;
+    const midiFloat = 69 + 12 * Math.log2(freq / 440);
+    const midi = Math.round(midiFloat);
+    const distance = Math.abs(midiFloat - midi);
+    if (distance > 0.35) continue;
+
+    const noteClass = ((midi % 12) + 12) % 12;
+    const aboveFloor = db - peakFloor;
+    const energy = Math.pow(10, aboveFloor / 18) * (1 - distance);
+
+    // Gebalanceerde register-weging: lage grondtonen iets sterker, maar hoge G-B-e triads (220-850 Hz) blijven vol meedoen
+    const registerWeight =
+      freq < 220 ? 1.35 : freq < 480 ? 1.15 : freq < 900 ? 0.95 : 0.45;
+
+    chroma[noteClass] += energy * registerWeight;
+
+    // Aparte bas-chroma voor de lage gitaarsnaren (E2 82 Hz t/m G3 200 Hz)
+    if (freq >= 75 && freq <= 205) {
+      bassChroma[noteClass] += energy * (freq < 155 ? 1.35 : 1.0);
+    }
+  }
+
+  // Verminder 3e-harmonische bleed (+7 semitonen)
+  const rawCopy = [...chroma];
+  for (let n = 0; n < 12; n++) {
+    const fifth = (n + 7) % 12;
+    chroma[fifth] = Math.max(0, chroma[fifth] - rawCopy[n] * 0.16);
+  }
+
+  const maxVal = Math.max(...chroma, 0);
+  const normChroma = maxVal > 0 ? chroma.map((v) => v / maxVal) : chroma;
+
+  const maxBass = Math.max(...bassChroma, 0);
+  const normBass =
+    maxBass > 0 ? bassChroma.map((v) => v / maxBass) : bassChroma;
+
+  return { chroma: normChroma, bassChroma: normBass };
+}
+
+/**
+ * Legacy wrapper voor 12-toons chroma-vector.
  */
 export function computeChromaFromSpectrum(
   freqDb: Float32Array,
   sampleRate: number,
   fftSize: number
 ): number[] {
-  const chroma = new Array<number>(12).fill(0);
-  const binHz = sampleRate / fftSize;
-
-  const minBin = Math.max(1, Math.floor(75 / binHz));
-  const maxBin = Math.min(freqDb.length - 1, Math.ceil(1400 / binHz));
-
-  for (let bin = minBin; bin <= maxBin; bin++) {
-    const db = freqDb[bin];
-    if (db < -72 || !Number.isFinite(db)) continue;
-
-    // Zet dB om naar lineaire energie met nadruk op pieken
-    const linear = Math.pow(10, (db + 72) / 22);
-    const freq = bin * binHz;
-    const midiFloat = 69 + 12 * Math.log2(freq / 440);
-    const midi = Math.round(midiFloat);
-    const distance = Math.abs(midiFloat - midi);
-
-    // Alleen bins dicht bij een echte halve toon meenemen
-    if (distance > 0.35) continue;
-
-    const noteClass = ((midi % 12) + 12) % 12;
-    // Lagere frequenties (grondtonen) iets zwaarder wegen dan hoge boventonen
-    const registerWeight = freq < 360 ? 1.25 : freq < 750 ? 1.0 : 0.65;
-    chroma[noteClass] += linear * registerWeight * (1 - distance);
-  }
-
-  const maxVal = Math.max(...chroma, 0);
-  if (maxVal <= 0) return chroma;
-
-  return chroma.map((v) => v / maxVal);
+  return computeGuitarChroma(freqDb, sampleRate, fftSize).chroma;
 }
 
 /**
- * Match een (gesmoothde) 12-toons chroma-vector tegen akkoord-templates.
+ * Match een (gesmoothde) 12-toons chroma-vector + bas-chroma tegen akkoord-templates.
  */
-export function detectChordFromChroma(chroma: number[]): ChordResult | null {
-  const activeCount = chroma.filter((v) => v > 0.25).length;
+export function detectChordFromChroma(
+  chroma: number[],
+  bassChroma?: number[]
+): ChordResult | null {
+  const activeCount = chroma.filter((v) => v > 0.22).length;
   if (activeCount < 2) return null;
 
-  let bestScore = 0;
+  let bestScore = -Infinity;
   let bestChord: ChordResult | null = null;
 
-  const chromaNorm = Math.sqrt(chroma.reduce((acc, v) => acc + v * v, 0));
-  if (chromaNorm === 0) return null;
+  const chromaSum = chroma.reduce((acc, v) => acc + v, 0);
+  if (chromaSum <= 0) return null;
+
+  let bassRoot = -1;
+  if (bassChroma) {
+    let bestBassVal = 0;
+    for (let i = 0; i < 12; i++) {
+      if (bassChroma[i] > bestBassVal) {
+        bestBassVal = bassChroma[i];
+        bassRoot = i;
+      }
+    }
+    if (bestBassVal < 0.4) bassRoot = -1;
+  }
 
   for (let root = 0; root < 12; root++) {
     for (const template of CHORD_TEMPLATES) {
-      const vec = new Array<number>(12).fill(0);
+      const inChord = new Set(
+        template.intervals.map((iv) => (root + iv) % 12)
+      );
+
+      let matchedEnergy = 0;
+      let missingPenalty = 0;
+      let nonChordEnergy = 0;
+
       template.intervals.forEach((interval, idx) => {
-        vec[(root + interval) % 12] = template.weights[idx];
+        const noteIdx = (root + interval) % 12;
+        const val = chroma[noteIdx];
+        matchedEnergy += val * template.weights[idx];
+        if (val < 0.14) {
+          missingPenalty += 0.24 * template.weights[idx];
+        }
       });
 
-      let dot = 0;
-      let templateNormSq = 0;
       for (let i = 0; i < 12; i++) {
-        dot += chroma[i] * vec[i];
-        templateNormSq += vec[i] * vec[i];
+        if (!inChord.has(i) && chroma[i] > 0.22) {
+          nonChordEnergy += chroma[i];
+        }
       }
 
-      let score = dot / (chromaNorm * Math.sqrt(templateNormSq));
+      const maxTemplateWeight = template.weights.reduce((a, b) => a + b, 0);
+      let score =
+        matchedEnergy / maxTemplateWeight -
+        missingPenalty / maxTemplateWeight -
+        (nonChordEnergy / Math.max(1, chromaSum)) * 0.65;
 
-      // Lichte straf op 2-noots powerchords als er duidelijk een 3e akkoordtoon klinkt
-      if (template.intervals.length === 2 && activeCount >= 3) {
-        score *= 0.88;
+      // Subtiele bonus wanneer de grondtoon overeenkomt met de laagste basnoot (helpt C vs Em, maar breekt geen omkeringen/triads)
+      if (bassRoot !== -1) {
+        if (root === bassRoot) {
+          score += 0.14;
+        } else if (!inChord.has(bassRoot)) {
+          score -= 0.15;
+        }
       }
 
-      // Lichte voorkeur als de grondtoon sterk aanwezig is
-      if (chroma[root] > 0.5) {
-        score += 0.04;
+      if (
+        template.intervals.length === 3 &&
+        (template.suffix === "" || template.suffix === "m")
+      ) {
+        score += 0.08;
+      } else if (template.intervals.length === 2 && activeCount >= 3) {
+        score -= 0.14;
       }
 
       if (score > bestScore) {
         bestScore = score;
+        const rootName = NOTE_NAMES[root];
         bestChord = {
-          name: `${NOTE_NAMES[root]}${template.suffix}`,
+          name: `${rootName}${template.suffix}`,
           quality: template.quality,
-          root: NOTE_NAMES[root],
-          confidence: Math.min(99, Math.round(score * 100)),
+          root: rootName,
+          confidence: Math.max(
+            45,
+            Math.min(99, Math.round((score + 0.25) * 95))
+          ),
           notes: template.intervals.map((iv) => NOTE_NAMES[(root + iv) % 12]),
           chroma: [...chroma],
         };
@@ -279,6 +397,6 @@ export function detectChordFromChroma(chroma: number[]): ChordResult | null {
     }
   }
 
-  if (!bestChord || bestScore < 0.64) return null;
+  if (!bestChord || bestScore < 0.28) return null;
   return bestChord;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   AudioWaveform,
   Bookmark,
@@ -9,7 +9,6 @@ import {
   Loader2,
   Music,
   SlidersHorizontal,
-  Zap,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CheatSheet } from "@/components/CheatSheet";
@@ -17,10 +16,15 @@ import { ChordRecognizer } from "@/components/ChordRecognizer";
 import { FretboardExplorer } from "@/components/FretboardExplorer";
 import { InteractiveHome, StudioTool } from "@/components/InteractiveHome";
 import { JamProgressions } from "@/components/JamProgressions";
-import { KineticHeading } from "@/components/KineticHeading";
 import { LockScreen } from "@/components/LockScreen";
 import { SavedPresets } from "@/components/SavedPresets";
 import { SongAutocomplete } from "@/components/SongAutocomplete";
+import { StudioDeckHeader } from "@/components/StudioDeckHeader";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import {
+  SlotRect,
+  TapeSwapTransition,
+} from "@/components/TapeSwapTransition";
 import { deletePreset, loadPresets, savePreset } from "@/lib/storage";
 import {
   AmpKnobs,
@@ -32,12 +36,64 @@ import {
 
 type ActiveTool = StudioTool;
 
+const TOOL_TO_PATH: Record<ActiveTool, string> = {
+  home: "/",
+  "song-to-amp": "/tone-match",
+  tuner: "/tuner",
+  "chord-recognizer": "/chords",
+  fretboard: "/fretboard",
+  jam: "/backing",
+};
+
+function pathToTool(pathname: string): ActiveTool {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  switch (clean) {
+    case "/tone-match":
+    case "/song-to-amp":
+      return "song-to-amp";
+    case "/tuner":
+      return "tuner";
+    case "/chords":
+      return "chord-recognizer";
+    case "/fretboard":
+      return "fretboard";
+    case "/backing":
+    case "/jam":
+      return "jam";
+    default:
+      return "home";
+  }
+}
+
 export default function HomePage() {
   const [authState, setAuthState] = useState<"checking" | "locked" | "unlocked">(
     "checking"
   );
   const [activeTool, setActiveTool] = useState<ActiveTool>("home");
+  const [swapState, setSwapState] = useState<{
+    fromTool: Exclude<ActiveTool, "home">;
+    toTool: Exclude<ActiveTool, "home">;
+    fromNavRect: SlotRect | null;
+    toNavRect: SlotRect | null;
+    nonce: number;
+  } | null>(null);
+  const navBtnRefs = useRef<
+    Partial<Record<Exclude<ActiveTool, "home">, HTMLButtonElement | null>>
+  >({});
+  const cheatSheetRef = useRef<HTMLDivElement | null>(null);
   const [activeTab, setActiveTab] = useState<"generator" | "presets">("generator");
+
+  const scrollToCheatSheet = useCallback(() => {
+    if (typeof window === "undefined") return;
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        cheatSheetRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 60);
+    });
+  }, []);
   const [fretboardPreset, setFretboardPreset] = useState<{
     root: number;
     scaleId: string;
@@ -85,6 +141,22 @@ export default function HomePage() {
         setPresets(loadPresets());
       });
   }
+
+  // Sync initial URL pathname on mount & handle browser Back/Forward buttons
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const initial = pathToTool(window.location.pathname);
+    if (initial !== "home") {
+      setActiveTool(initial);
+    }
+
+    const onPopState = () => {
+      setSwapState(null);
+      setActiveTool(pathToTool(window.location.pathname));
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   useEffect(() => {
     fetch("/api/auth")
@@ -135,6 +207,7 @@ export default function HomePage() {
       setCurrentTone(tone);
       setKnobs({ ...tone.knobs });
       setNotes("");
+      scrollToCheatSheet();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -185,6 +258,11 @@ export default function HomePage() {
 
     if (storageMode === "supabase") {
       try {
+        if (matchingPreset) {
+          await fetch(`/api/presets?id=${encodeURIComponent(matchingPreset.id)}`, {
+            method: "DELETE",
+          });
+        }
         const res = await fetch("/api/presets", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -193,7 +271,10 @@ export default function HomePage() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Save failed.");
         if (data.preset) {
-          setPresets((prev) => [data.preset as SavedPreset, ...prev]);
+          setPresets((prev) => [
+            data.preset as SavedPreset,
+            ...prev.filter((p) => p.id !== matchingPreset?.id),
+          ]);
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not save preset.");
@@ -237,6 +318,10 @@ export default function HomePage() {
     setIsHss(preset.is_hss);
     setActiveTool("song-to-amp");
     setActiveTab("generator");
+    if (typeof window !== "undefined" && window.location.pathname !== "/tone-match") {
+      window.history.pushState({ tool: "song-to-amp" }, "", "/tone-match");
+    }
+    scrollToCheatSheet();
   }
 
   async function handleDeletePreset(id: string) {
@@ -264,42 +349,122 @@ export default function HomePage() {
   }> = [
     {
       id: "song-to-amp",
-      label: "Song To Amp",
-      mobileLabel: "Amp",
+      label: "Tone Match",
+      mobileLabel: "Tone",
       icon: SlidersHorizontal,
     },
     {
       id: "tuner",
-      label: "Chromatic Tuner",
+      label: "Tuner",
       mobileLabel: "Tuner",
       icon: AudioWaveform,
     },
     {
       id: "chord-recognizer",
-      label: "Chord Recognizer",
+      label: "Chord Finder",
       mobileLabel: "Chords",
       icon: Music,
     },
     {
       id: "fretboard",
-      label: "Fretboard Explorer",
+      label: "Fretboard",
       mobileLabel: "Fretboard",
       icon: Grid3X3,
     },
     {
       id: "jam",
-      label: "Jam & Backing",
-      mobileLabel: "Jam",
+      label: "Backing",
+      mobileLabel: "Backing",
       icon: Disc3,
     },
   ];
 
-  function selectTool(tool: ActiveTool) {
-    setActiveTool(tool);
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }
+  const measureNavRect = (
+    tool: Exclude<ActiveTool, "home">
+  ): SlotRect | null => {
+    const el = navBtnRefs.current[tool];
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return null;
+    return { left: r.left, top: r.top, width: r.width, height: r.height };
+  };
+
+  const selectTool = useCallback(
+    (tool: ActiveTool) => {
+      if (tool === activeTool) return;
+
+      if (typeof window !== "undefined") {
+        const nextPath = TOOL_TO_PATH[tool];
+        if (window.location.pathname !== nextPath) {
+          window.history.pushState({ tool }, "", nextPath);
+        }
+      }
+
+      const reducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Switch page IMMEDIATELY (zero freeze!), while sliding new full-width cassette into the deck
+      if (activeTool !== "home" && tool !== "home" && !reducedMotion) {
+        const fromRect = measureNavRect(activeTool);
+        const toRect = measureNavRect(tool);
+        setSwapState({
+          fromTool: activeTool,
+          toTool: tool,
+          fromNavRect: fromRect,
+          toNavRect: toRect,
+          nonce: Date.now(),
+        });
+        setActiveTool(tool);
+        if (typeof window !== "undefined") {
+          window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+        }
+        return;
+      }
+
+      setSwapState(null);
+      setActiveTool(tool);
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      }
+    },
+    [activeTool]
+  );
+
+  const handleSwapComplete = useCallback(() => {
+    setSwapState(null);
+  }, []);
+
+  // Keyboard shortcuts 1–5 to jump straight between studio cassettes
+  useEffect(() => {
+    if (authState !== "unlocked") return;
+    const toolByKey: Record<string, Exclude<ActiveTool, "home">> = {
+      "1": "song-to-amp",
+      "2": "tuner",
+      "3": "chord-recognizer",
+      "4": "fretboard",
+      "5": "jam",
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = toolByKey[e.key];
+      if (!target) return;
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        el?.isContentEditable
+      ) {
+        return;
+      }
+      e.preventDefault();
+      selectTool(target);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [authState, selectTool]);
 
   if (authState === "checking") {
     return (
@@ -360,101 +525,117 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#050608] text-slate-100">
-      {/* Strakke sticky top-navbar (exact dezelfde stijl als op Home!) */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#050608]/80 backdrop-blur-xl">
-        <div className="relative flex h-16 w-full items-center justify-between px-3 sm:px-6">
+    <div
+      data-tape={activeTool}
+      className="jt-studio-chassis min-h-screen w-full text-[#f5f1ea]"
+    >
+      {swapState && (
+        <TapeSwapTransition
+          key={swapState.nonce}
+          fromTool={swapState.fromTool}
+          toTool={swapState.toTool}
+          fromNavRect={swapState.fromNavRect}
+          toNavRect={swapState.toNavRect}
+          onComplete={handleSwapComplete}
+        />
+      )}
+
+      {/* Anodized studio console navbar */}
+      <header className="sticky top-0 z-40 border-b border-[#f5f1ea]/[0.08] bg-[#0b0a09]/88 backdrop-blur-xl">
+        <div className="relative mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-8">
           <button
             type="button"
             onClick={() => selectTool("home")}
-            className="flex cursor-pointer items-center"
+            className="flex shrink-0 cursor-pointer items-end whitespace-nowrap transition-opacity hover:opacity-90"
           >
-            <BrandLogo className="h-8 w-8 shrink-0" frameless />
-            <span className="-ml-0.5 mt-1.5 text-2xl leading-none font-black tracking-[0.12em] text-white uppercase">
-              <span className="text-red-500">-</span>Tone
+            <BrandLogo className="h-[34px] w-auto shrink-0" frameless />
+            <span className="font-display -ml-1.5 mb-[1px] text-[27px] leading-none font-black tracking-[0.04em] text-[#f5f1ea] uppercase">
+              <span className="text-[#d92d20]">-</span>Tone
             </span>
           </button>
 
-          <nav className="hidden items-center gap-1 md:absolute md:left-1/2 md:flex md:-translate-x-1/2">
-            {navItems.map((item) => {
-              const isActive = activeTool === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => selectTool(item.id)}
-                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
-                    isActive
-                      ? "bg-red-800 text-white shadow-[0_0_16px_rgba(153,27,27,0.4)]"
-                      : "text-slate-400 hover:bg-white/[0.06] hover:text-red-300"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
+          <div className="flex items-center gap-1">
+            <nav className="hidden items-center gap-1 md:flex">
+              {navItems.map((item) => {
+                const isActive = activeTool === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    ref={(el) => {
+                      navBtnRefs.current[item.id] = el;
+                    }}
+                    type="button"
+                    onClick={() => selectTool(item.id)}
+                    className={`relative flex h-16 cursor-pointer items-center px-3.5 text-[13px] font-bold whitespace-nowrap transition-colors duration-150 focus:outline-none ${
+                      isActive
+                        ? "text-[#f5f1ea]"
+                        : "text-[#989087] hover:text-[#f5f1ea]"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    {isActive && (
+                      <span
+                        className="absolute inset-x-0 bottom-0 h-[2px]"
+                        style={{ backgroundColor: "var(--accent-bright)" }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
-      {/* Hoofdinhoud (extra ruimte onderaan op mobiel voor de bottom tab bar) */}
-      <main className="px-4 pt-8 pb-28 sm:px-8 sm:pt-10 md:pb-16">
+      {/* Main studio workspace */}
+      <main className="px-4 pt-5 pb-28 sm:px-8 sm:pt-6 md:pb-14">
         <div className="mx-auto max-w-5xl">
           {activeTool === "song-to-amp" ? (
             <>
-              {/* Open studio header + inline underline tabs */}
-              <header className="mb-8 flex flex-col gap-5 border-b border-white/[0.08] pb-5 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <KineticHeading
-                    text="Song To Amp"
-                    className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
-                  />
-                  <p className="mt-1 text-sm text-slate-400">
-                    Fender Mustang LT25 settings dialed for your Squier Stratocaster
-                  </p>
-                </div>
+              <StudioDeckHeader
+                tool="song-to-amp"
+                title="Tone Match"
+                subtitle="Fender Mustang LT25 settings dialed for your Squier Stratocaster"
+                onEject={() => selectTool("home")}
+                isSwapping={Boolean(swapState)}
+                rightSlot={
+                  <div className="jt-well inline-flex self-start rounded-lg p-1 sm:self-auto">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("generator")}
+                      className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold ${
+                        activeTab === "generator"
+                          ? "bg-[#1d1a16] text-[#f5f1ea] shadow-sm ring-1 ring-[#f5f1ea]/10"
+                          : "text-[#9e968c] hover:text-[#f5f1ea]"
+                      }`}
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5 text-[#ef4444]" />
+                      <span>Tone Generator</span>
+                    </button>
 
-                <div className="flex items-center gap-6">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("generator")}
-                    className={`relative inline-flex cursor-pointer items-center gap-2 pb-1 text-sm font-semibold transition-colors duration-150 ${
-                      activeTab === "generator"
-                        ? "text-white"
-                        : "text-slate-500 hover:text-slate-200"
-                    }`}
-                  >
-                    <SlidersHorizontal className="h-4 w-4" />
-                    <span>Tone Generator</span>
-                    {activeTab === "generator" && (
-                      <span className="absolute right-0 -bottom-[21px] left-0 h-[2px] bg-red-600" />
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("presets")}
-                    className={`relative inline-flex cursor-pointer items-center gap-2 pb-1 text-sm font-semibold transition-colors duration-150 ${
-                      activeTab === "presets"
-                        ? "text-white"
-                        : "text-slate-500 hover:text-slate-200"
-                    }`}
-                  >
-                    <Bookmark className="h-4 w-4" />
-                    <span>Saved Presets</span>
-                    <span className="font-mono text-xs text-slate-500 tabular-nums">
-                      {presets.length}
-                    </span>
-                    {activeTab === "presets" && (
-                      <span className="absolute right-0 -bottom-[21px] left-0 h-[2px] bg-red-600" />
-                    )}
-                  </button>
-                </div>
-              </header>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("presets")}
+                      className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold ${
+                        activeTab === "presets"
+                          ? "bg-[#1d1a16] text-[#f5f1ea] shadow-sm ring-1 ring-[#f5f1ea]/10"
+                          : "text-[#9e968c] hover:text-[#f5f1ea]"
+                      }`}
+                    >
+                      <Bookmark className="h-3.5 w-3.5 text-[#ef4444]" />
+                      <span>Saved Presets</span>
+                      <span className="font-mono text-[11px] text-[#9e968c] tabular-nums">
+                        {presets.length}
+                      </span>
+                    </button>
+                  </div>
+                }
+              />
 
               {activeTab === "generator" ? (
                 <div className="space-y-10">
-                  {/* Open studio input console (no heavy outer box) */}
+                  {/* Open studio input console — no outer box */}
                   <form onSubmit={handleGenerate} className="space-y-5">
                     <SongAutocomplete
                       onSelect={(pickedArtist, pickedSong) => {
@@ -467,7 +648,7 @@ export default function HomePage() {
                       <div>
                         <label
                           htmlFor="artist-input"
-                          className="mb-2 block text-xs font-medium text-slate-400"
+                          className="mb-1.5 block font-mono text-[11px] font-medium tracking-[0.12em] text-[#9e968c] uppercase"
                         >
                           Artist
                         </label>
@@ -477,14 +658,14 @@ export default function HomePage() {
                           value={artist}
                           onChange={(e) => setArtist(e.target.value)}
                           placeholder="e.g. Dire Straits, John Mayer, Metallica..."
-                          className="w-full rounded-lg border border-white/[0.09] bg-white/[0.03] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-[border-color,background-color] duration-150 focus:border-red-500/70 focus:bg-white/[0.045] focus:outline-none"
+                          className="jt-input w-full rounded-lg px-3.5 py-2.5 text-sm"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor="song-input"
-                          className="mb-2 block text-xs font-medium text-slate-400"
+                          className="mb-1.5 block font-mono text-[11px] font-medium tracking-[0.12em] text-[#9e968c] uppercase"
                         >
                           Song
                         </label>
@@ -494,7 +675,7 @@ export default function HomePage() {
                           value={song}
                           onChange={(e) => setSong(e.target.value)}
                           placeholder="e.g. Sultans of Swing, Under the Bridge..."
-                          className="w-full rounded-lg border border-white/[0.09] bg-white/[0.03] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-[border-color,background-color] duration-150 focus:border-red-500/70 focus:bg-white/[0.045] focus:outline-none"
+                          className="jt-input w-full rounded-lg px-3.5 py-2.5 text-sm"
                         />
                       </div>
                     </div>
@@ -503,30 +684,30 @@ export default function HomePage() {
                       <div className="sm:col-span-2">
                         <label
                           htmlFor="pickup-select"
-                          className="mb-2 block text-xs font-medium text-slate-400"
+                          className="mb-1.5 block font-mono text-[11px] font-medium tracking-[0.12em] text-[#9e968c] uppercase"
                         >
-                          Pickup position (5-way switch)
+                          Pickup Position (5-Way Switch)
                         </label>
                         <select
                           id="pickup-select"
                           value={pickupChoice}
                           onChange={(e) => setPickupChoice(e.target.value)}
-                          className="w-full rounded-lg border border-white/[0.09] bg-[#0b0d12] px-3.5 py-2.5 text-sm text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
+                          className="jt-input w-full rounded-lg px-3.5 py-2.5 text-sm"
                         >
                           {PICKUP_OPTIONS.map((option) => (
-                            <option key={option} value={option}>
+                            <option key={option} value={option} className="bg-[#12100e]">
                               {option}
                             </option>
                           ))}
                         </select>
                       </div>
 
-                      <label className="flex h-[42px] cursor-pointer items-center gap-2.5 rounded-lg border border-white/[0.09] bg-white/[0.02] px-3.5 text-sm text-slate-300 transition-colors duration-150 hover:border-white/[0.16] hover:text-white">
+                      <label className="jt-well flex h-[42px] cursor-pointer items-center gap-2.5 rounded-lg px-3.5 text-xs font-medium text-[#c9c2b8] transition-colors duration-150 hover:border-[#f5f1ea]/20 hover:text-[#f5f1ea]">
                         <input
                           type="checkbox"
                           checked={isHss}
                           onChange={(e) => setIsHss(e.target.checked)}
-                          className="h-4 w-4 rounded accent-red-700"
+                          className="h-4 w-4 rounded accent-[#d92d20]"
                         />
                         <span>Bridge Humbucker (HSS)</span>
                       </label>
@@ -535,9 +716,9 @@ export default function HomePage() {
                     <div>
                       <label
                         htmlFor="extra-instructions-input"
-                        className="mb-2 block text-xs font-medium text-slate-400"
+                        className="mb-1.5 block font-mono text-[11px] font-medium tracking-[0.12em] text-[#9e968c] uppercase"
                       >
-                        Extra instructions (optional)
+                        Extra Instructions (Optional)
                       </label>
                       <input
                         id="extra-instructions-input"
@@ -545,30 +726,27 @@ export default function HomePage() {
                         value={extraInstructions}
                         onChange={(e) => setExtraInstructions(e.target.value)}
                         placeholder="e.g. Solo tone only, live version, warmer for low bedroom volume..."
-                        className="w-full rounded-lg border border-white/[0.09] bg-white/[0.03] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition-[border-color,background-color] duration-150 focus:border-red-500/70 focus:bg-white/[0.045] focus:outline-none"
+                        className="jt-input w-full rounded-lg px-3.5 py-2.5 text-sm"
                       />
                     </div>
 
                     {error && (
-                      <p className="text-sm font-medium text-red-400">{error}</p>
+                      <p className="text-sm font-medium text-[#f87171]">{error}</p>
                     )}
 
                     <div className="pt-1">
                       <button
                         type="submit"
                         disabled={isLoading}
-                        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-red-800 px-6 py-3 text-sm font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-red-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                        className="jt-btn-primary jt-btn-press inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md px-6 py-2.5 text-sm font-semibold tracking-tight disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                       >
                         {isLoading ? (
                           <>
                             <Loader2 className="h-4 w-4 animate-spin" />
-                            <span>Analyzing tone for Mustang LT25...</span>
+                            <span>Dialing LT25...</span>
                           </>
                         ) : (
-                          <>
-                            <Zap className="h-4 w-4" />
-                            <span>Generate LT25 Settings</span>
-                          </>
+                          <span>Dial LT25 Settings</span>
                         )}
                       </button>
                     </div>
@@ -576,7 +754,7 @@ export default function HomePage() {
 
                   {/* Amp Cheat Sheet */}
                   {currentTone && (
-                    <div className="border-t border-white/[0.08] pt-8">
+                    <div ref={cheatSheetRef} className="scroll-mt-24">
                       <CheatSheet
                         tone={currentTone}
                         knobs={knobs}
@@ -602,43 +780,37 @@ export default function HomePage() {
             </>
           ) : activeTool === "tuner" ? (
             <>
-              <header className="mb-8 border-b border-white/[0.08] pb-5">
-                <KineticHeading
-                  text="Chromatic Tuner"
-                  className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
-                />
-                <p className="mt-1 text-sm text-slate-400">
-                  Real-time pitch detection in Hz, cents meter, and reference strings
-                </p>
-              </header>
+              <StudioDeckHeader
+                tool="tuner"
+                title="Tuner"
+                subtitle="Real-time pitch detection in Hz, cents meter, and reference strings"
+                onEject={() => selectTool("home")}
+                isSwapping={Boolean(swapState)}
+              />
 
               <ChordRecognizer key="tuner" mode="tuner" />
             </>
           ) : activeTool === "chord-recognizer" ? (
             <>
-              <header className="mb-8 border-b border-white/[0.08] pb-5">
-                <KineticHeading
-                  text="Chord Recognizer"
-                  className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
-                />
-                <p className="mt-1 text-sm text-slate-400">
-                  Live chord detection and 12-note chroma spectrum via microphone or audio interface
-                </p>
-              </header>
+              <StudioDeckHeader
+                tool="chord-recognizer"
+                title="Chord Finder"
+                subtitle="Live chord detection and 12-note chroma spectrum via microphone or audio interface"
+                onEject={() => selectTool("home")}
+                isSwapping={Boolean(swapState)}
+              />
 
               <ChordRecognizer key="chords" mode="chords" />
             </>
           ) : activeTool === "fretboard" ? (
             <>
-              <header className="mb-8 border-b border-white/[0.08] pb-5">
-                <KineticHeading
-                  text="Fretboard Explorer"
-                  className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
-                />
-                <p className="mt-1 text-sm text-slate-400">
-                  Every scale and chord across the neck with alternate tunings, intervals, and plucked audio
-                </p>
-              </header>
+              <StudioDeckHeader
+                tool="fretboard"
+                title="Fretboard"
+                subtitle="Every scale and chord across the neck with alternate tunings, intervals, and plucked audio"
+                onEject={() => selectTool("home")}
+                isSwapping={Boolean(swapState)}
+              />
 
               <FretboardExplorer
                 key={`fb-${fretboardPreset.nonce}`}
@@ -648,15 +820,13 @@ export default function HomePage() {
             </>
           ) : (
             <>
-              <header className="mb-8 border-b border-white/[0.08] pb-5">
-                <KineticHeading
-                  text="Jam & Backing"
-                  className="text-2xl font-bold tracking-tight text-white sm:text-3xl"
-                />
-                <p className="mt-1 text-sm text-slate-400">
-                  Studio-sampled backing band with live chord switches and matching solo scales
-                </p>
-              </header>
+              <StudioDeckHeader
+                tool="jam"
+                title="Backing"
+                subtitle="Studio-sampled backing band with live chord switches and matching solo scales"
+                onEject={() => selectTool("home")}
+                isSwapping={Boolean(swapState)}
+              />
 
               <JamProgressions
                 onOpenScaleOnFretboard={(root, scaleId) => {
@@ -665,22 +835,22 @@ export default function HomePage() {
                     scaleId,
                     nonce: prev.nonce + 1,
                   }));
-                  setActiveTool("fretboard");
+                  selectTool("fretboard");
                 }}
               />
             </>
           )}
 
-          <footer className="mt-12 border-t border-white/[0.06] pt-6 text-center font-mono text-[11px] text-slate-500">
-            © {new Date().getFullYear()} J-Tone · Built by Jarne Dupoon
+          <footer className="mt-12 border-t border-[#f5f1ea]/[0.07] pt-6 text-center font-mono text-[11px] text-[#6f685f]">
+            © {new Date().getFullYear()} J-Tone · Built by Jarne Dupon
           </footer>
         </div>
       </main>
 
-      {/* Mobiele Bottom Tab Bar (iPhone-stijl, vast onderaan) */}
+      {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Main navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-[#0d1016]/95 backdrop-blur-lg md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#f5f1ea]/[0.08] bg-[#0b0a09]/95 backdrop-blur-lg md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="grid grid-cols-5">
@@ -692,12 +862,16 @@ export default function HomePage() {
                 key={`mobile-${item.id}`}
                 type="button"
                 onClick={() => selectTool(item.id)}
-                className={`relative flex cursor-pointer flex-col items-center justify-center gap-1 py-2.5 transition ${
-                  isActive ? "text-red-400" : "text-slate-400 active:text-slate-200"
+                className={`relative flex cursor-pointer flex-col items-center justify-center gap-1 py-2.5 transition-colors ${
+                  isActive ? "" : "text-[#9e968c] active:text-[#f5f1ea]"
                 }`}
+                style={isActive ? { color: "var(--accent-bright)" } : undefined}
               >
                 {isActive && (
-                  <span className="absolute top-0 right-3 left-3 h-0.5 rounded-full bg-red-500" />
+                  <span
+                    className="absolute top-0 right-3 left-3 h-0.5 rounded-full"
+                    style={{ backgroundColor: "var(--accent-bright)" }}
+                  />
                 )}
                 <Icon className="h-5 w-5" />
                 <span className="text-[10px] font-semibold tracking-tight">

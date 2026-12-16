@@ -2,20 +2,30 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertCircle,
   ArrowRight,
   Disc3,
   Grid3X3,
   Hand,
   Loader2,
+  Mic,
+  MicOff,
   Music,
   Play,
+  Sparkles,
   Square,
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { DrumMachine, ElectricPiano, Reverb, Soundfont } from "smplr";
-import { CHROMATIC_NOTES } from "@/lib/fretboardData";
+import { DrumMachine, ElectricPiano, Soundfont } from "smplr";
+import type {
+  JamCoachFeedback,
+  JamSessionSummary,
+} from "@/app/api/jam-feedback/route";
+import { detectPitch } from "@/lib/audioAnalysis";
+import { CHROMATIC_NOTES, SCALES } from "@/lib/fretboardData";
 import {
+  CHORD_INTERVALS,
   type ChordQuality,
   JAM_STYLES,
   formatChordName,
@@ -100,10 +110,599 @@ export function JamProgressions({
   const [currentBar, setCurrentBar] = useState<number>(0);
   const [currentBeat, setCurrentBeat] = useState<number>(0); // 0..3
 
+  // Live Pitch Feedback + AI Jam Coach state
+  const [coachActive, setCoachActive] = useState(false);
+  const [coachError, setCoachError] = useState<string | null>(null);
+  const [targetScaleId, setTargetScaleId] = useState<string>("minor-pentatonic");
+  const [liveNote, setLiveNote] = useState<{
+    note: string;
+    octave: number;
+    status: "chord" | "scale" | "outside";
+  } | null>(null);
+  const [liveStats, setLiveStats] = useState({
+    totalNotes: 0,
+    inKeyPct: 0,
+    chordTonePct: 0,
+    timingPct: 0,
+  });
+  const [coachFeedback, setCoachFeedback] = useState<JamCoachFeedback | null>(
+    null
+  );
+  const [isAnalyzingTake, setIsAnalyzingTake] = useState(false);
+  const [takeAudioUrl, setTakeAudioUrl] = useState<string | null>(null);
+  const [backingAudioUrl, setBackingAudioUrl] = useState<string | null>(null);
+  const [replayBackingVol, setReplayBackingVol] = useState<number>(0.55);
+  const [isReplayingTake, setIsReplayingTake] = useState<boolean>(false);
+  const [recordedMistakes, setRecordedMistakes] = useState<
+    { note: string; chord: string; bar: number; offsetSec: number }[]
+  >([]);
+  const [activeReplayKey, setActiveReplayKey] = useState<string | null>(null);
+
   const style = useMemo(
     () => JAM_STYLES.find((s) => s.id === styleId) ?? JAM_STYLES[0],
     [styleId]
   );
+
+  // Sync default target scale when style changes
+  useEffect(() => {
+    const firstRec = style.recommendedScales[0];
+    if (firstRec) {
+      setTargetScaleId(firstRec.scaleId);
+    }
+  }, [style]);
+
+  const activeScaleDef = useMemo(
+    () => SCALES.find((s) => s.id === targetScaleId) ?? SCALES[0],
+    [targetScaleId]
+  );
+
+  // Mic listener refs + take accumulator + Dual-Track MediaRecorders (Guitar Mic + Clean Backing Bus)
+  const micSourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
+  const micStreamRef = useRef<MediaStream | null>(null);
+  const micRafRef = useRef<number | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const backingRecorderRef = useRef<MediaRecorder | null>(null);
+  const backingRecDestRef = useRef<MediaStreamAudioDestinationNode | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const backingChunksRef = useRef<Blob[]>([]);
+  const replayAudioRef = useRef<HTMLAudioElement | null>(null);
+  const replayBackingAudioRef = useRef<HTMLAudioElement | null>(null);
+  const replayStopTimerRef = useRef<number | null>(null);
+  const currentBarRef = useRef<number>(0);
+  const takeRef = useRef<{
+    startedAt: number;
+    totalNotes: number;
+    inKeyNotes: number;
+    chordToneNotes: number;
+    inPocketNotes: number;
+    timingAbsSumMs: number;
+    timingSignedSumMs: number;
+    minMidi: number;
+    maxMidi: number;
+    activeFrames: number;
+    silentFrames: number;
+    noteCounts: Record<string, number>;
+    outsideEvents: {
+      note: string;
+      chord: string;
+      bar: number;
+      offsetSec: number;
+    }[];
+    lastMidi: number | null;
+    stableMidi: number | null;
+    stableFrames: number;
+    lastLoggedMidi: number | null;
+    silentSinceMs: number;
+  }>({
+    startedAt: 0,
+    totalNotes: 0,
+    inKeyNotes: 0,
+    chordToneNotes: 0,
+    inPocketNotes: 0,
+    timingAbsSumMs: 0,
+    timingSignedSumMs: 0,
+    minMidi: 999,
+    maxMidi: 0,
+    activeFrames: 0,
+    silentFrames: 0,
+    noteCounts: {},
+    outsideEvents: [],
+    lastMidi: null,
+    stableMidi: null,
+    stableFrames: 0,
+    lastLoggedMidi: null,
+    silentSinceMs: 0,
+  });
+  const gridOriginAudioTimeRef = useRef<number>(0);
+
+  const liveCoachCfgRef = useRef({
+    keyIndex,
+    style,
+    bpm,
+    activeScaleDef,
+  });
+
+  useEffect(() => {
+    liveCoachCfgRef.current = { keyIndex, style, bpm, activeScaleDef };
+  }, [keyIndex, style, bpm, activeScaleDef]);
+
+  useEffect(() => {
+    currentBarRef.current = currentBar;
+  }, [currentBar]);
+
+  const stopTakeRecording = useCallback(() => {
+    const rec = mediaRecorderRef.current;
+    if (rec && rec.state !== "inactive") {
+      try {
+        rec.stop();
+      } catch {
+        // ignore recorder state errors
+      }
+    }
+    mediaRecorderRef.current = null;
+
+    const bRec = backingRecorderRef.current;
+    if (bRec && bRec.state !== "inactive") {
+      try {
+        bRec.stop();
+      } catch {
+        // ignore recorder state errors
+      }
+    }
+    backingRecorderRef.current = null;
+  }, []);
+
+  const startTakeRecording = useCallback(
+    (stream: MediaStream | null) => {
+      if (!stream || typeof MediaRecorder === "undefined") return;
+      stopTakeRecording();
+      recordedChunksRef.current = [];
+      backingChunksRef.current = [];
+
+      try {
+        const rec = new MediaRecorder(stream);
+        rec.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) {
+            recordedChunksRef.current.push(e.data);
+          }
+        };
+        rec.onstop = () => {
+          if (recordedChunksRef.current.length === 0) return;
+          const mime = rec.mimeType || "audio/webm";
+          const blob = new Blob(recordedChunksRef.current, { type: mime });
+          const url = URL.createObjectURL(blob);
+          setTakeAudioUrl((prev) => {
+            if (prev) URL.revokeObjectURL(prev);
+            return url;
+          });
+        };
+        rec.start(250);
+        mediaRecorderRef.current = rec;
+      } catch {
+        // Browser does not support MediaRecorder on this stream
+      }
+
+      // Parallel clean backing-track recording (isolated from mic/coach analysis!)
+      const backingStream = backingRecDestRef.current?.stream;
+      if (backingStream) {
+        try {
+          const bRec = new MediaRecorder(backingStream);
+          bRec.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) {
+              backingChunksRef.current.push(e.data);
+            }
+          };
+          bRec.onstop = () => {
+            if (backingChunksRef.current.length === 0) return;
+            const mime = bRec.mimeType || "audio/webm";
+            const blob = new Blob(backingChunksRef.current, { type: mime });
+            const url = URL.createObjectURL(blob);
+            setBackingAudioUrl((prev) => {
+              if (prev) URL.revokeObjectURL(prev);
+              return url;
+            });
+          };
+          bRec.start(250);
+          backingRecorderRef.current = bRec;
+        } catch {
+          // Backing track MediaRecorder optional fallback
+        }
+      }
+    },
+    [stopTakeRecording]
+  );
+
+  // Sync backing replay volume live
+  useEffect(() => {
+    if (replayBackingAudioRef.current) {
+      replayBackingAudioRef.current.volume = replayBackingVol;
+    }
+  }, [replayBackingVol]);
+
+  function stopReplayAudio() {
+    if (replayStopTimerRef.current !== null) {
+      window.clearTimeout(replayStopTimerRef.current);
+      replayStopTimerRef.current = null;
+    }
+    replayAudioRef.current?.pause();
+    replayBackingAudioRef.current?.pause();
+    setIsReplayingTake(false);
+    setActiveReplayKey(null);
+  }
+
+  function handleToggleFullReplay() {
+    const gAudio = replayAudioRef.current;
+    const bAudio = replayBackingAudioRef.current;
+    if (!gAudio) return;
+
+    if (isReplayingTake && activeReplayKey === "full") {
+      stopReplayAudio();
+      return;
+    }
+
+    stopReplayAudio();
+    gAudio.currentTime = 0;
+    if (bAudio) {
+      bAudio.volume = replayBackingVol;
+      bAudio.currentTime = 0;
+    }
+    setIsReplayingTake(true);
+    setActiveReplayKey("full");
+    gAudio.play().catch(() => {});
+    bAudio?.play().catch(() => {});
+  }
+
+  function handleReplayMoment(offsetSec: number, key: string) {
+    const gAudio = replayAudioRef.current;
+    const bAudio = replayBackingAudioRef.current;
+    if (!gAudio) return;
+
+    if (activeReplayKey === key && isReplayingTake) {
+      stopReplayAudio();
+      return;
+    }
+
+    stopReplayAudio();
+    const startAt = Math.max(0, offsetSec - 1.4);
+    gAudio.currentTime = startAt;
+    if (bAudio) {
+      bAudio.volume = replayBackingVol;
+      bAudio.currentTime = startAt;
+    }
+    setIsReplayingTake(true);
+    setActiveReplayKey(key);
+    gAudio.play().catch(() => {});
+    bAudio?.play().catch(() => {});
+    replayStopTimerRef.current = window.setTimeout(() => {
+      stopReplayAudio();
+    }, 4200);
+  }
+
+  function findOffsetForTip(tipText: string, tipIndex: number): number {
+    // Match "Bar X" mentioned inside the tip to the recorded mistake in that bar
+    const barMatch = tipText.match(/\bBar\s+(\d+)\b/i);
+    if (barMatch) {
+      const targetBar = Number(barMatch[1]);
+      const found = recordedMistakes.find((m) => m.bar === targetBar);
+      if (found) return found.offsetSec;
+    }
+    // Otherwise match by index in recordedMistakes, or fall back to start of take
+    return recordedMistakes[tipIndex]?.offsetSec ?? recordedMistakes[0]?.offsetSec ?? 1.5;
+  }
+
+  function formatSec(sec: number): string {
+    const whole = Math.max(0, Math.floor(sec));
+    const m = Math.floor(whole / 60);
+    const s = whole % 60;
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function resetTakeStats() {
+    takeRef.current = {
+      startedAt: performance.now(),
+      totalNotes: 0,
+      inKeyNotes: 0,
+      chordToneNotes: 0,
+      inPocketNotes: 0,
+      timingAbsSumMs: 0,
+      timingSignedSumMs: 0,
+      minMidi: 999,
+      maxMidi: 0,
+      activeFrames: 0,
+      silentFrames: 0,
+      noteCounts: {},
+      outsideEvents: [],
+      lastMidi: null,
+      stableMidi: null,
+      stableFrames: 0,
+      lastLoggedMidi: null,
+      silentSinceMs: 0,
+    };
+    setLiveStats({
+      totalNotes: 0,
+      inKeyPct: 0,
+      chordTonePct: 0,
+      timingPct: 0,
+    });
+    setCoachFeedback(null);
+    setCoachError(null);
+    setRecordedMistakes([]);
+    setActiveReplayKey(null);
+    setIsReplayingTake(false);
+    setTakeAudioUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setBackingAudioUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+  }
+
+  const requestAiFeedback = useCallback(async () => {
+    stopTakeRecording();
+    const t = takeRef.current;
+    if (t.totalNotes < 3) return;
+    setRecordedMistakes([...t.outsideEvents]);
+
+    const cfg = liveCoachCfgRef.current;
+    const durationSec = Math.max(
+      1,
+      Math.round((performance.now() - t.startedAt) / 1000)
+    );
+    const inKeyPct = Math.round((t.inKeyNotes / t.totalNotes) * 100);
+    const chordTonePct = Math.round((t.chordToneNotes / t.totalNotes) * 100);
+    const timingAccuracyPct = Math.round(
+      (t.inPocketNotes / t.totalNotes) * 100
+    );
+    const avgTimingOffsetMs = Math.round(t.timingAbsSumMs / t.totalNotes);
+    const avgSignedMs = t.timingSignedSumMs / t.totalNotes;
+    const timingTendency: "locked" | "rushing" | "dragging" =
+      avgSignedMs < -18
+        ? "rushing"
+        : avgSignedMs > 18
+          ? "dragging"
+          : "locked";
+
+    const totalFrames = Math.max(1, t.activeFrames + t.silentFrames);
+    const restPct = Math.round((t.silentFrames / totalFrames) * 100);
+    const sortedNotes = Object.entries(t.noteCounts).sort(
+      (a, b) => b[1] - a[1]
+    );
+    const topNotes = sortedNotes
+      .slice(0, 5)
+      .map(([note, count]) => ({ note, count }));
+    const uniqueNotesCount = sortedNotes.length;
+    const maxSingleCount = sortedNotes[0]?.[1] ?? 0;
+    const rootRepetitionPct = Math.round(
+      (maxSingleCount / t.totalNotes) * 100
+    );
+    const pitchRangeSemitones =
+      t.maxMidi >= t.minMidi ? t.maxMidi - t.minMidi : 0;
+    const barsElapsed = Math.max(1, (durationSec * cfg.bpm) / 240);
+    const notesPerBar = Number((t.totalNotes / barsElapsed).toFixed(1));
+
+    const payload: JamSessionSummary = {
+      key: CHROMATIC_NOTES[cfg.keyIndex],
+      styleName: cfg.style.name,
+      scaleName: cfg.activeScaleDef.name,
+      bpm: cfg.bpm,
+      durationSec,
+      totalNotes: t.totalNotes,
+      inKeyPct,
+      chordTonePct,
+      restPct,
+      timingAccuracyPct,
+      avgTimingOffsetMs,
+      timingTendency,
+      uniqueNotesCount,
+      rootRepetitionPct,
+      pitchRangeSemitones,
+      notesPerBar,
+      topNotes,
+      outsideEvents: t.outsideEvents.slice(0, 8),
+    };
+
+    setIsAnalyzingTake(true);
+    setCoachError(null);
+    try {
+      const res = await fetch("/api/jam-feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as JamCoachFeedback & { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "Could not generate AI feedback.");
+      }
+      setCoachFeedback(data);
+    } catch (err) {
+      setCoachError(
+        err instanceof Error ? err.message : "Could not generate AI feedback."
+      );
+    } finally {
+      setIsAnalyzingTake(false);
+    }
+  }, []);
+
+  const stopMicCoach = useCallback(() => {
+    stopTakeRecording();
+    if (micRafRef.current !== null) {
+      cancelAnimationFrame(micRafRef.current);
+      micRafRef.current = null;
+    }
+    try {
+      micSourceRef.current?.disconnect();
+    } catch {
+      // ignore disconnect errors
+    }
+    micSourceRef.current = null;
+    micStreamRef.current?.getTracks().forEach((tr) => tr.stop());
+    micStreamRef.current = null;
+    setCoachActive(false);
+    setLiveNote(null);
+  }, []);
+
+  const startMicCoach = useCallback(async () => {
+    setCoachError(null);
+    // Share ONE single AudioContext between backing track & mic so Windows/iOS never drops playback!
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+      audioCtxRef.current = new AudioCtx();
+    }
+    const ctx = audioCtxRef.current;
+    ctx.resume().catch(() => {});
+
+    try {
+      // Use standard { audio: true } so Windows Intel SST / Realtek stays in shared mode
+      // (never mutes headphone playback!) and browser AEC subtracts the backing track from the mic!
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micStreamRef.current = stream;
+
+      if (ctx.state === "suspended") {
+        await ctx.resume();
+      }
+
+      const source = ctx.createMediaStreamSource(stream);
+      micSourceRef.current = source;
+      const preAmp = ctx.createGain();
+      preAmp.gain.value = 2.6;
+
+      const highpass = ctx.createBiquadFilter();
+      highpass.type = "highpass";
+      highpass.frequency.value = 65;
+
+      const lowpass = ctx.createBiquadFilter();
+      lowpass.type = "lowpass";
+      lowpass.frequency.value = 1500;
+
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 4096;
+
+      // Mic goes ONLY to analyser (never to destination) so there is zero feedback
+      source.connect(preAmp);
+      preAmp.connect(highpass);
+      highpass.connect(lowpass);
+      lowpass.connect(analyser);
+
+      const timeBuf = new Float32Array(analyser.fftSize);
+      resetTakeStats();
+      startTakeRecording(stream);
+      setCoachActive(true);
+
+      let lastTick = 0;
+      const loop = (now: number) => {
+        if (now - lastTick >= 55) {
+          lastTick = now;
+          analyser.getFloatTimeDomainData(timeBuf);
+          const pitch = detectPitch(timeBuf, ctx.sampleRate, 0.007, 0.62);
+          const t = takeRef.current;
+
+          if (pitch) {
+            t.activeFrames += 1;
+            t.silentSinceMs = 0;
+
+            // Stabilize note (require 2 consecutive identical MIDI frames before displaying/logging!)
+            if (t.stableMidi === pitch.midi) {
+              t.stableFrames += 1;
+            } else {
+              t.stableMidi = pitch.midi;
+              t.stableFrames = 1;
+            }
+
+            if (t.stableFrames >= 2) {
+              const cfg = liveCoachCfgRef.current;
+              const noteClass = ((pitch.midi % 12) + 12) % 12;
+              const scaleRel = (noteClass - cfg.keyIndex + 12) % 12;
+              const inScale = cfg.activeScaleDef.intervals.includes(scaleRel);
+
+              const barIdx = currentBarRef.current % cfg.style.bars.length;
+              const bar = cfg.style.bars[barIdx];
+              const chordRoot = (cfg.keyIndex + bar.degreeOffset) % 12;
+              const chordRel = (noteClass - chordRoot + 12) % 12;
+              const isChordTone =
+                CHORD_INTERVALS[bar.quality].includes(chordRel);
+
+              const status: "chord" | "scale" | "outside" = isChordTone
+                ? "chord"
+                : inScale
+                  ? "scale"
+                  : "outside";
+
+              setLiveNote({ note: pitch.note, octave: pitch.octave, status });
+
+              if (t.stableFrames === 2 && t.lastLoggedMidi !== pitch.midi) {
+                t.lastLoggedMidi = pitch.midi;
+                t.totalNotes += 1;
+                if (inScale || isChordTone) t.inKeyNotes += 1;
+                if (isChordTone) t.chordToneNotes += 1;
+                if (pitch.midi < t.minMidi) t.minMidi = pitch.midi;
+                if (pitch.midi > t.maxMidi) t.maxMidi = pitch.midi;
+                t.noteCounts[pitch.note] = (t.noteCounts[pitch.note] ?? 0) + 1;
+
+                // Measure timing against the backing track's 8th-note beat grid (compensating ~55ms stabilization delay)
+                const eighthSec = 60 / cfg.bpm / 2;
+                const onsetTime = Math.max(0, ctx.currentTime - 0.055);
+                const origin = gridOriginAudioTimeRef.current || onsetTime;
+                const posInGrid = (onsetTime - origin) / eighthSec;
+                const nearestGrid = Math.round(posInGrid);
+                const signedOffsetMs = (posInGrid - nearestGrid) * eighthSec * 1000;
+                const absOffsetMs = Math.abs(signedOffsetMs);
+                t.timingAbsSumMs += absOffsetMs;
+                t.timingSignedSumMs += signedOffsetMs;
+                if (absOffsetMs <= 55) {
+                  t.inPocketNotes += 1;
+                }
+
+                if (status === "outside" && t.outsideEvents.length < 16) {
+                  t.outsideEvents.push({
+                    note: pitch.note,
+                    chord: formatChordName(cfg.keyIndex, bar),
+                    bar: barIdx + 1,
+                    offsetSec: Math.max(
+                      0,
+                      (performance.now() - t.startedAt) / 1000
+                    ),
+                  });
+                }
+
+                setLiveStats({
+                  totalNotes: t.totalNotes,
+                  inKeyPct: Math.round((t.inKeyNotes / t.totalNotes) * 100),
+                  chordTonePct: Math.round(
+                    (t.chordToneNotes / t.totalNotes) * 100
+                  ),
+                  timingPct: Math.round(
+                    (t.inPocketNotes / t.totalNotes) * 100
+                  ),
+                });
+              }
+            }
+          } else {
+            t.silentFrames += 1;
+            if (t.silentSinceMs === 0) t.silentSinceMs = now;
+            if (now - t.silentSinceMs > 180) {
+              t.lastLoggedMidi = null;
+              t.stableMidi = null;
+              t.stableFrames = 0;
+              setLiveNote(null);
+            }
+          }
+        }
+        micRafRef.current = requestAnimationFrame(loop);
+      };
+
+      micRafRef.current = requestAnimationFrame(loop);
+    } catch (err) {
+      stopMicCoach();
+      const msg =
+        err instanceof Error ? err.message : "Microphone access denied.";
+      setCoachError(`Could not start Live Coach (${msg}).`);
+    }
+  }, [stopMicCoach]);
 
   const liveConfigRef = useRef({
     keyIndex,
@@ -137,7 +736,6 @@ export function JamProgressions({
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const masterBusRef = useRef<AudioNode | null>(null);
-  const reverbRef = useRef<ReturnType<typeof Reverb> | null>(null);
   const schedulerIdRef = useRef<number | null>(null);
   const nextStepTimeRef = useRef<number>(0);
   const stepIndexRef = useRef<number>(0); // 8th-note steps (8 per bar)
@@ -169,9 +767,12 @@ export function JamProgressions({
         .webkitAudioContext;
 
     if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
-      const ctx = new AudioCtx();
-      audioCtxRef.current = ctx;
+      audioCtxRef.current = new AudioCtx();
+      masterBusRef.current = null;
+    }
 
+    const ctx = audioCtxRef.current;
+    if (!masterBusRef.current) {
       // Studio master bus: warm low-shelf EQ -> gentle glue compressor -> destination
       const warmShelf = ctx.createBiquadFilter();
       warmShelf.type = "lowshelf";
@@ -187,116 +788,140 @@ export function JamProgressions({
 
       warmShelf.connect(compressor);
       compressor.connect(ctx.destination);
+
+      // Tap clean backing track into a MediaStreamDestination for synced replay (never enters mic!)
+      try {
+        const recDest = ctx.createMediaStreamDestination();
+        compressor.connect(recDest);
+        backingRecDestRef.current = recDest;
+      } catch {
+        backingRecDestRef.current = null;
+      }
+
+      // Native Web Audio stereo room reverb (100% reliable across all browsers, zero AudioWorklet issues)
+      try {
+        const sr = ctx.sampleRate;
+        const length = Math.floor(sr * 1.1);
+        const impulse = ctx.createBuffer(2, length, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.8);
+          }
+        }
+        const convolver = ctx.createConvolver();
+        convolver.buffer = impulse;
+        const wetGain = ctx.createGain();
+        wetGain.gain.value = 0.16;
+        warmShelf.connect(convolver);
+        convolver.connect(wetGain);
+        wetGain.connect(compressor);
+      } catch {
+        // Dry mix still plays cleanly
+      }
+
       masterBusRef.current = warmShelf;
-      reverbRef.current = Reverb(ctx);
     }
 
-    const ctx = audioCtxRef.current;
     if (ctx.state === "suspended") {
       ctx.resume().catch(() => {});
     }
     return {
       ctx,
       destination: masterBusRef.current ?? ctx.destination,
-      reverb: reverbRef.current,
     };
   }, []);
 
   const loadStudioSamples = useCallback(
     async (instrumentId: CompInstrumentId) => {
-      const { ctx, destination, reverb } = ensureStudioAudioGraph();
+      const { ctx, destination } = ensureStudioAudioGraph();
       setIsLoadingSamples(true);
 
-      try {
-        const promises: Promise<unknown>[] = [];
-
-        if (!drumsRef.current) {
+      // Load each instrument independently & only assign ref AFTER .load succeeds!
+      const loadDrums = async () => {
+        if (drumsRef.current) return;
+        try {
           const dm = DrumMachine(ctx, {
             instrument: "LM-2",
             destination,
             volume: 102,
           });
-          if (reverb) {
-            dm.output.addEffect("reverb", reverb, 0.14);
-          }
-          drumsRef.current = dm;
-          promises.push(
-            dm.load.then(() => {
-              const groups = dm.getGroupNames();
-              const samples = dm.getSampleNames();
-              const all = [...groups, ...samples];
-              const pick = (patterns: string[], fallback: string) =>
-                all.find((n) =>
-                  patterns.some((p) => n.toLowerCase().includes(p))
-                ) ?? fallback;
+          await dm.load;
+          const groups = dm.getGroupNames();
+          const samples = dm.getSampleNames();
+          const all = [...groups, ...samples];
+          const pick = (patterns: string[], fallback: string) =>
+            all.find((n) =>
+              patterns.some((p) => n.toLowerCase().includes(p))
+            ) ?? fallback;
 
-              const closedHat = pick(
-                ["hihat-close", "closed", "chh", "hihat", "hat"],
-                groups[2] ?? "hihat"
-              );
-              drumMapRef.current = {
-                kick: pick(["kick", "bd", "bass"], groups[0] ?? "kick"),
-                snare: pick(["snare", "sd"], groups[1] ?? "snare"),
-                hihatClosed: closedHat,
-                hihatOpen: pick(["hihat-open", "open", "ohh"], closedHat),
-                crash: pick(["crash", "ride", "cymbal"], closedHat),
-              };
-            })
+          const closedHat = pick(
+            ["hihat-close", "closed", "chh", "hihat", "hat"],
+            groups[2] ?? "hihat"
           );
+          drumMapRef.current = {
+            kick: pick(["kick", "bd", "bass"], groups[0] ?? "kick"),
+            snare: pick(["snare", "sd"], groups[1] ?? "snare"),
+            hihatClosed: closedHat,
+            hihatOpen: pick(["hihat-open", "open", "ohh"], closedHat),
+            crash: pick(["crash", "ride", "cymbal"], closedHat),
+          };
+          drumsRef.current = dm;
+        } catch (err) {
+          console.warn("LM-2 drums failed to load, using Web Audio drums:", err);
         }
+      };
 
-        if (!bassRef.current) {
+      const loadBass = async () => {
+        if (bassRef.current) return;
+        try {
           const b = Soundfont(ctx, {
             instrument: "electric_bass_finger",
             destination,
             volume: 112,
           });
-          if (reverb) {
-            b.output.addEffect("reverb", reverb, 0.06);
-          }
+          await b.load;
           bassRef.current = b;
-          promises.push(b.load);
+        } catch (err) {
+          console.warn("Bass soundfont failed to load, using Web Audio bass:", err);
         }
+      };
 
-        if (!compRef.current || loadedCompIdRef.current !== instrumentId) {
+      const loadComp = async () => {
+        if (compRef.current && loadedCompIdRef.current === instrumentId) return;
+        try {
           compRef.current?.stop();
-
+          let nextInst: PlayableInstrument & { load: Promise<unknown> };
           if (instrumentId === "wurlitzer") {
-            const ep = ElectricPiano(ctx, {
+            nextInst = ElectricPiano(ctx, {
               instrument: "WurlitzerEP200",
               destination,
               volume: 92,
             });
-            if (reverb) ep.output.addEffect("reverb", reverb, 0.24);
-            compRef.current = ep;
-            promises.push(ep.load);
           } else if (instrumentId === "cp80") {
-            const ep = ElectricPiano(ctx, {
+            nextInst = ElectricPiano(ctx, {
               instrument: "CP80",
               destination,
               volume: 90,
             });
-            if (reverb) ep.output.addEffect("reverb", reverb, 0.28);
-            compRef.current = ep;
-            promises.push(ep.load);
           } else {
-            const sf = Soundfont(ctx, {
+            nextInst = Soundfont(ctx, {
               instrument: instrumentId,
               destination,
               volume: instrumentId === "drawbar_organ" ? 74 : 92,
             });
-            if (reverb) sf.output.addEffect("reverb", reverb, 0.24);
-            compRef.current = sf;
-            promises.push(sf.load);
           }
-
+          await nextInst.load;
+          compRef.current = nextInst;
           loadedCompIdRef.current = instrumentId;
+        } catch (err) {
+          console.warn("Comping instrument failed to load, using fallback:", err);
         }
+      };
 
-        await Promise.all(promises);
+      try {
+        await Promise.all([loadDrums(), loadBass(), loadComp()]);
         setSamplesReady(true);
-      } catch (err) {
-        console.warn("Could not load studio samples, using fallback:", err);
       } finally {
         setIsLoadingSamples(false);
       }
@@ -311,25 +936,33 @@ export function JamProgressions({
     }
   }, [compInstrument, samplesReady, loadStudioSamples]);
 
-  const stopPlayback = useCallback(() => {
-    if (schedulerIdRef.current !== null) {
-      window.clearInterval(schedulerIdRef.current);
-      schedulerIdRef.current = null;
-    }
-    bassRef.current?.stop();
-    compRef.current?.stop();
-    setIsPlaying(false);
-    setCurrentBar(0);
-    setCurrentBeat(0);
-    stepIndexRef.current = 0;
-  }, []);
+  const stopPlayback = useCallback(
+    (triggerCoachReview = false) => {
+      if (schedulerIdRef.current !== null) {
+        window.clearInterval(schedulerIdRef.current);
+        schedulerIdRef.current = null;
+      }
+      bassRef.current?.stop();
+      compRef.current?.stop();
+      setIsPlaying(false);
+      setCurrentBar(0);
+      setCurrentBeat(0);
+      stepIndexRef.current = 0;
+
+      if (triggerCoachReview && takeRef.current.totalNotes >= 4) {
+        void requestAiFeedback();
+      }
+    },
+    [requestAiFeedback]
+  );
 
   useEffect(() => {
     return () => {
-      stopPlayback();
+      stopPlayback(false);
+      stopMicCoach();
       audioCtxRef.current?.close().catch(() => {});
     };
-  }, [stopPlayback]);
+  }, [stopPlayback, stopMicCoach]);
 
   function scheduleEighthNote(ctx: AudioContext, step: number, time: number) {
     const cfg = liveConfigRef.current;
@@ -549,16 +1182,27 @@ export function JamProgressions({
 
   async function startPlayback() {
     const { ctx } = ensureStudioAudioGraph();
+    if (ctx.state === "suspended") {
+      await ctx.resume().catch(() => {});
+    }
     if (!samplesReady) {
       await loadStudioSamples(compInstrument);
     }
 
     stepIndexRef.current = 0;
     nextStepTimeRef.current = ctx.currentTime + 0.08;
+    gridOriginAudioTimeRef.current = nextStepTimeRef.current;
+    if (coachActive) {
+      resetTakeStats();
+      startTakeRecording(micStreamRef.current);
+    }
     setIsPlaying(true);
 
     schedulerIdRef.current = window.setInterval(() => {
       if (!audioCtxRef.current) return;
+      if (audioCtxRef.current.state === "suspended") {
+        audioCtxRef.current.resume().catch(() => {});
+      }
       const now = audioCtxRef.current.currentTime;
       const lookaheadSec = 0.14;
 
@@ -614,6 +1258,35 @@ export function JamProgressions({
   const nextBarData = style.bars[(currentBar + 1) % style.bars.length];
   const activeChordName = formatChordName(keyIndex, activeBarData);
   const nextChordName = formatChordName(keyIndex, nextBarData);
+
+  // Spacebar shortcut to start/stop the backing band
+  const playbackToggleRef = useRef<() => void>(() => {});
+  playbackToggleRef.current = () => {
+    if (isLoadingSamples) return;
+    if (isPlaying) stopPlayback(coachActive);
+    else void startPlayback();
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      const el = e.target as HTMLElement | null;
+      const tag = el?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        tag === "BUTTON" ||
+        el?.isContentEditable
+      ) {
+        return;
+      }
+      e.preventDefault();
+      playbackToggleRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   return (
     <div className="divide-y divide-white/[0.08]">
@@ -710,7 +1383,7 @@ export function JamProgressions({
                 type="button"
                 disabled={isLoadingSamples}
                 onClick={() => {
-                  if (isPlaying) stopPlayback();
+                  if (isPlaying) stopPlayback(coachActive);
                   else void startPlayback();
                 }}
                 className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-[transform,background-color] duration-150 active:scale-[0.98] disabled:opacity-60 ${
@@ -733,6 +1406,37 @@ export function JamProgressions({
                   <>
                     <Play className="h-4 w-4 fill-current" />
                     <span>Start Jam</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (coachActive) {
+                    stopMicCoach();
+                    if (takeRef.current.totalNotes >= 4 && !coachFeedback) {
+                      void requestAiFeedback();
+                    }
+                  } else {
+                    void startMicCoach();
+                  }
+                }}
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-semibold transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.98] ${
+                  coachActive
+                    ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/20"
+                    : "border-white/[0.12] bg-white/[0.03] text-slate-200 hover:border-red-500/50 hover:text-white"
+                }`}
+              >
+                {coachActive ? (
+                  <>
+                    <MicOff className="h-3.5 w-3.5" />
+                    <span>Coach Listening</span>
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-3.5 w-3.5 text-red-400" />
+                    <span>Live Coach</span>
                   </>
                 )}
               </button>
@@ -832,7 +1536,7 @@ export function JamProgressions({
                       ? b === 0
                         ? "scale-110 border-red-500 bg-red-700 text-white"
                         : "scale-105 border-red-500/70 bg-red-800/25 text-red-200"
-                      : "border-white/[0.08] bg-white/[0.02] text-slate-500"
+                      : "border-[#f5f1ea]/[0.16] bg-[#f5f1ea]/[0.04] text-[#b8b0a6]"
                   }`}
                 >
                   {b + 1}
@@ -853,6 +1557,359 @@ export function JamProgressions({
             </div>
           </div>
         </div>
+
+        {/* Live Pitch Feedback + AI Jam Coach */}
+        {(coachActive ||
+          liveStats.totalNotes > 0 ||
+          coachFeedback ||
+          isAnalyzingTake ||
+          coachError) && (
+          <div className="mb-6 space-y-5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-5">
+            {/* Live 0ms Pitch Telemetry */}
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <div
+                  className={`flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-lg border font-mono tabular-nums transition-colors duration-75 ${
+                    !liveNote
+                      ? "border-white/[0.07] bg-white/[0.02] text-slate-600"
+                      : liveNote.status === "chord"
+                        ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
+                        : liveNote.status === "scale"
+                          ? "border-white/25 bg-white/[0.07] text-white"
+                          : "border-red-500/60 bg-red-800/25 text-red-300"
+                  }`}
+                >
+                  <span className="text-xl font-bold leading-none">
+                    {liveNote ? `${liveNote.note}${liveNote.octave}` : "--"}
+                  </span>
+                  <span className="mt-1 text-[9px] font-semibold uppercase">
+                    {!liveNote
+                      ? "Play"
+                      : liveNote.status === "chord"
+                        ? "Chord"
+                        : liveNote.status === "scale"
+                          ? "In Key"
+                          : "Out"}
+                  </span>
+                </div>
+
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-white">
+                      Live Jam Coach
+                    </span>
+                    <select
+                      aria-label="Target solo scale"
+                      value={targetScaleId}
+                      onChange={(e) => setTargetScaleId(e.target.value)}
+                      className="rounded-md border border-white/[0.1] bg-[#0b0d12] px-2 py-0.5 text-xs font-medium text-slate-300 focus:border-red-500/70 focus:outline-none"
+                    >
+                      {style.recommendedScales.map((rec) => (
+                        <option key={rec.scaleId} value={rec.scaleId}>
+                          {CHROMATIC_NOTES[keyIndex]} {rec.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {coachActive
+                      ? "Listening live — headphones or audio interface recommended. Hit Stop for AI coaching."
+                      : "Take finished — analyze your playing with AI or start another pass."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-5 font-mono text-xs tabular-nums">
+                <div>
+                  <span className="block text-[10px] text-slate-500 uppercase">
+                    In Key
+                  </span>
+                  <span className="text-base font-bold text-white">
+                    {liveStats.totalNotes > 0 ? `${liveStats.inKeyPct}%` : "--"}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-slate-500 uppercase">
+                    Chord Tones
+                  </span>
+                  <span className="text-base font-bold text-emerald-400">
+                    {liveStats.totalNotes > 0
+                      ? `${liveStats.chordTonePct}%`
+                      : "--"}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-slate-500 uppercase">
+                    Timing
+                  </span>
+                  <span className="text-base font-bold text-white">
+                    {liveStats.totalNotes > 0 ? `${liveStats.timingPct}%` : "--"}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-slate-500 uppercase">
+                    Notes
+                  </span>
+                  <span className="text-base font-bold text-slate-300">
+                    {liveStats.totalNotes}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isAnalyzingTake || liveStats.totalNotes < 3}
+                  onClick={() => void requestAiFeedback()}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-red-800 px-3.5 py-2 font-sans text-xs font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-red-700 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  {isAnalyzingTake ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Analyzing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>AI Feedback</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {coachError && (
+              <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
+                <span>{coachError}</span>
+              </div>
+            )}
+
+            {/* Replay Recorded Take (Synced Guitar + Backing Track with Volume Control) */}
+            {takeAudioUrl && (
+              <div className="space-y-3 border-t border-white/[0.08] pt-4">
+                <audio
+                  ref={replayAudioRef}
+                  src={takeAudioUrl}
+                  onEnded={() => stopReplayAudio()}
+                  className="hidden"
+                />
+                {backingAudioUrl && (
+                  <audio
+                    ref={replayBackingAudioRef}
+                    src={backingAudioUrl}
+                    className="hidden"
+                  />
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={handleToggleFullReplay}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.97] ${
+                        isReplayingTake && activeReplayKey === "full"
+                          ? "border-red-500 bg-red-800 text-white"
+                          : "border-white/[0.12] bg-white/[0.04] text-white hover:border-red-500/60"
+                      }`}
+                    >
+                      {isReplayingTake && activeReplayKey === "full" ? (
+                        <>
+                          <Square className="h-3 w-3 fill-current" />
+                          <span>Stop Replay</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-3 w-3 fill-current text-red-400" />
+                          <span>Play My Take + Backing</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {backingAudioUrl && (
+                    <div className="flex items-center gap-2.5 text-xs text-slate-400">
+                      <Volume2 className="h-3.5 w-3.5 text-red-400" />
+                      <span>Backing Vol</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={replayBackingVol}
+                        onChange={(e) =>
+                          setReplayBackingVol(Number(e.target.value))
+                        }
+                        aria-label="Replay backing track volume"
+                        className="w-24 accent-red-600"
+                      />
+                      <span className="w-9 font-mono text-[11px] text-slate-300 tabular-nums">
+                        {Math.round(replayBackingVol * 100)}%
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {recordedMistakes.length > 0 && (
+                  <div>
+                    <div className="mb-1.5 text-[11px] text-slate-500">
+                      Jump straight to a moment (guitar + backing synced):
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {recordedMistakes.slice(0, 6).map((ev, idx) => {
+                        const key = `mistake-${idx}`;
+                        const isThisPlaying =
+                          activeReplayKey === key && isReplayingTake;
+                        return (
+                          <button
+                            key={`${ev.note}-${ev.bar}-${idx}`}
+                            type="button"
+                            onClick={() => handleReplayMoment(ev.offsetSec, key)}
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.97] ${
+                              isThisPlaying
+                                ? "border-red-500 bg-red-800 text-white"
+                                : "border-white/[0.1] bg-white/[0.03] text-slate-300 hover:border-red-500/60 hover:text-white"
+                            }`}
+                          >
+                            {isThisPlaying ? (
+                              <Square className="h-2.5 w-2.5 fill-current" />
+                            ) : (
+                              <Play className="h-3 w-3 fill-current text-red-400" />
+                            )}
+                            <span>{formatSec(ev.offsetSec)}</span>
+                            <span className="text-slate-500">·</span>
+                            <span>
+                              {ev.note} over {ev.chord} (Bar {ev.bar})
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* AI Coach Review Breakdown */}
+            {coachFeedback && (
+              <div className="space-y-4 border-t border-white/[0.08] pt-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-red-400" />
+                    <h4 className="text-sm font-semibold text-white">
+                      {coachFeedback.headline}
+                    </h4>
+                  </div>
+                  <span className="font-mono text-xs font-bold text-red-400 tabular-nums">
+                    Score {coachFeedback.score}/100
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div>
+                    <div className="mb-1.5 text-[11px] font-semibold text-emerald-400 uppercase">
+                      What worked
+                    </div>
+                    <ul className="space-y-1.5 text-xs leading-relaxed text-slate-300">
+                      {coachFeedback.strengths.map((s, idx) => (
+                        <li key={idx}>• {s}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div>
+                    <div className="mb-1.5 text-[11px] font-semibold text-red-400 uppercase">
+                      What to try next
+                    </div>
+                    <ul className="space-y-2 text-xs leading-relaxed text-slate-300">
+                      {coachFeedback.improvements.map((imp, idx) => {
+                        const tipKey = `tip-${idx}`;
+                        const tipOffset = findOffsetForTip(imp, idx);
+                        const isTipPlaying =
+                          activeReplayKey === tipKey && isReplayingTake;
+                        return (
+                          <li
+                            key={idx}
+                            className="flex items-start justify-between gap-2.5"
+                          >
+                            <span>• {imp}</span>
+                            {takeAudioUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleReplayMoment(tipOffset, tipKey)
+                                }
+                                title="Hear this moment in your take"
+                                className={`mt-0.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 py-1 font-mono text-[10px] font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.96] ${
+                                  isTipPlaying
+                                    ? "border-red-500 bg-red-800 text-white"
+                                    : "border-white/[0.12] bg-white/[0.03] text-slate-300 hover:border-red-500/60 hover:text-white"
+                                }`}
+                              >
+                                {isTipPlaying ? (
+                                  <Square className="h-2.5 w-2.5 fill-current" />
+                                ) : (
+                                  <Play className="h-2.5 w-2.5 fill-current text-red-400" />
+                                )}
+                                <span>{formatSec(tipOffset)}</span>
+                              </button>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </div>
+
+                {coachFeedback.pro_tips && coachFeedback.pro_tips.length > 0 && (
+                  <div className="border-t border-white/[0.06] pt-3">
+                    <div className="mb-1.5 text-[11px] font-semibold text-slate-300 uppercase">
+                      Strat & phrasing tips
+                    </div>
+                    <ul className="space-y-1.5 text-xs leading-relaxed text-slate-400">
+                      {coachFeedback.pro_tips.map((tip, idx) => (
+                        <li key={idx}>• {tip}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {coachFeedback.tab_licks && coachFeedback.tab_licks.length > 0 && (
+                  <div className="space-y-3 border-t border-white/[0.06] pt-4">
+                    <div className="text-[11px] font-semibold text-red-400 uppercase">
+                      Suggested Guitar Tabs (Fix & Neck Connector Licks)
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                      {coachFeedback.tab_licks.map((lick, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-lg border border-white/[0.08] bg-[#07090d] p-3.5"
+                        >
+                          <div className="text-xs font-semibold text-white">
+                            {lick.title}
+                          </div>
+                          <p className="mt-0.5 text-[11px] leading-snug text-slate-400">
+                            {lick.purpose}
+                          </p>
+                          <pre className="mt-2.5 overflow-x-auto font-mono text-[11px] leading-[1.45] text-red-200/95">
+                            {lick.tab}
+                          </pre>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {coachFeedback.next_challenge && (
+                  <p className="border-t border-white/[0.06] pt-3 text-xs leading-relaxed text-slate-400">
+                    <span className="font-semibold text-slate-200">
+                      Next loop challenge:{" "}
+                    </span>
+                    {coachFeedback.next_challenge}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         <div>
           <div className="mb-3 flex items-center gap-2 text-xs font-medium text-slate-400">

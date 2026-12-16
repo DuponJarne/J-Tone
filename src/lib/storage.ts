@@ -22,17 +22,29 @@ export function savePreset(tone: ToneSettings, notes: string): SavedPreset[] {
     now.getHours()
   )}:${pad(now.getMinutes())}`;
 
+  const existingIndex = presets.findIndex(
+    (p) =>
+      p.artist.toLowerCase() === tone.artist.toLowerCase() &&
+      p.song.toLowerCase() === tone.song.toLowerCase()
+  );
+
   const newRecord: SavedPreset = {
     ...tone,
     id:
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      existingIndex >= 0
+        ? presets[existingIndex].id
+        : typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     saved_at: savedAt,
     notes: notes.trim(),
   };
 
-  const updated = [newRecord, ...presets];
+  const remaining =
+    existingIndex >= 0
+      ? presets.filter((_, idx) => idx !== existingIndex)
+      : presets;
+  const updated = [newRecord, ...remaining];
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   return updated;
 }

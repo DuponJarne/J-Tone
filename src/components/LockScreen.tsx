@@ -44,47 +44,51 @@ export function LockScreen({ onUnlocked }: LockScreenProps) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-800 bg-[#12161e] p-6 shadow-2xl">
+    <div className="jt-studio-chassis flex min-h-screen items-center justify-center px-4">
+      <div className="jt-panel w-full max-w-sm rounded-2xl p-7">
         <div className="flex flex-col items-center text-center">
-          <BrandLogo className="h-16 w-16" />
-          <h1 className="mt-4 text-xl font-extrabold tracking-wide text-white uppercase">
-            J-Tone
+          <div className="jt-well flex h-16 w-16 items-center justify-center rounded-xl p-2">
+            <BrandLogo className="h-12 w-12" frameless />
+          </div>
+          <h1 className="font-display mt-5 text-2xl font-bold tracking-[0.08em] text-[#f5f1ea] uppercase">
+            J<span className="text-[#d92d20]">-</span>Tone
           </h1>
-          <p className="mt-1 text-xs text-slate-400">
-            Enter your personal access code
+          <p className="mt-1.5 text-xs text-[#9e968c]">
+            Enter your studio access code to unlock
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div className="relative">
-            <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6f685f]" />
             <input
               type="password"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               placeholder="Access code or PIN..."
               autoFocus
-              className="w-full rounded-xl border border-slate-700 bg-[#0b0e14] py-3 pr-4 pl-10 text-sm text-white placeholder-slate-500 focus:border-red-500 focus:outline-none"
+              className="jt-input w-full rounded-lg py-3 pr-4 pl-10 text-sm"
             />
           </div>
 
           {error && (
-            <p className="text-center text-xs font-medium text-rose-400">{error}</p>
+            <p className="text-center text-xs font-medium text-[#f87171]">
+              {error}
+            </p>
           )}
 
           <button
             type="submit"
             disabled={isChecking}
-            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-800 px-5 py-3 text-sm font-extrabold tracking-wide text-white uppercase transition hover:bg-red-700 disabled:opacity-60"
+            className="jt-btn-primary jt-btn-press inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold tracking-wide disabled:opacity-60"
           >
             {isChecking ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Checking...
+                <span>Checking...</span>
               </>
             ) : (
-              "Unlock"
+              "Unlock Studio"
             )}
           </button>
         </form>

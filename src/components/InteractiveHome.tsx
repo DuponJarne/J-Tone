@@ -13,6 +13,8 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { TapeGearArt } from "@/components/DeckIcons";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { SavedPreset } from "@/types/tone";
 
 export type StudioTool =
@@ -55,8 +57,8 @@ const CASSETTE_TAPES: CassetteTapeDef[] = [
     code: "JT-01",
     length: "C-60",
     bias: "TYPE II · CHROME",
-    title: "Song To Amp",
-    labelTitle: "SONG TO AMP",
+    title: "Tone Match",
+    labelTitle: "TONE MATCH",
     labelSubtitle: "MUSTANG LT25 · AI TONE ENGINE",
     description:
       "Search any track and instantly get exact Fender Mustang LT25 amp models, EQ knobs, effect slots, and Squier Stratocaster pickup settings.",
@@ -79,7 +81,7 @@ const CASSETTE_TAPES: CassetteTapeDef[] = [
     code: "JT-02",
     length: "C-45",
     bias: "TYPE IV · METAL",
-    title: "Chromatic Tuner",
+    title: "Tuner",
     labelTitle: "TUNER 440",
     labelSubtitle: "CHROMATIC PITCH · ±4 CENTS LOCK",
     description:
@@ -103,8 +105,8 @@ const CASSETTE_TAPES: CassetteTapeDef[] = [
     code: "JT-03",
     length: "C-60",
     bias: "TYPE II · HIGH BIAS",
-    title: "Chord Recognizer",
-    labelTitle: "CHORD LAB",
+    title: "Chord Finder",
+    labelTitle: "CHORD FINDER",
     labelSubtitle: "8192-PT FFT · 12-NOTE CHROMA",
     description:
       "Strum live into your browser and watch an 8192-point FFT analyzer identify major, minor, 7th, sus, and power chords in real time.",
@@ -114,20 +116,20 @@ const CASSETTE_TAPES: CassetteTapeDef[] = [
       { track: "A3", text: "Match confidence score & active note readout" },
       { track: "A4", text: "Automatic recently-played chord history" },
     ],
-    stickerBg: "bg-gradient-to-r from-[#221316] via-[#1a0f12] to-[#120a0d]",
-    stickerText: "text-red-300",
-    stickerSubText: "text-red-200/65",
-    stripeColor: "bg-red-500",
-    spineAccent: "#EF4444",
-    glowRgba: "rgba(239, 68, 68, 0.2)",
+    stickerBg: "bg-gradient-to-r from-[#10233b] via-[#0c1b2e] to-[#08121f]",
+    stickerText: "text-sky-300",
+    stickerSubText: "text-sky-200/65",
+    stripeColor: "bg-sky-400",
+    spineAccent: "#38BDF8",
+    glowRgba: "rgba(56, 189, 248, 0.18)",
     icon: Music,
   },
   {
     id: "fretboard",
     code: "JT-04",
     length: "C-90",
-    bias: "TYPE II · CRIMSON",
-    title: "Fretboard Explorer",
+    bias: "TYPE II · GOLD",
+    title: "Fretboard",
     labelTitle: "FRETBOARD",
     labelSubtitle: "12 SCALES · 12 CHORDS · 11 TUNINGS",
     description:
@@ -138,12 +140,12 @@ const CASSETTE_TAPES: CassetteTapeDef[] = [
       { track: "A3", text: "11 tunings: Standard, Drop D, Open G & DADGAD" },
       { track: "A4", text: "Click any fret or play the full scale aloud" },
     ],
-    stickerBg: "bg-gradient-to-r from-[#881337] via-[#7f1d1d] to-[#450a0a]",
-    stickerText: "text-white",
-    stickerSubText: "text-red-100/80",
-    stripeColor: "bg-red-400",
-    spineAccent: "#DC2626",
-    glowRgba: "rgba(220, 38, 38, 0.22)",
+    stickerBg: "bg-gradient-to-r from-[#38260e] via-[#2b1d0a] to-[#1a1206]",
+    stickerText: "text-amber-200",
+    stickerSubText: "text-amber-200/65",
+    stripeColor: "bg-amber-400",
+    spineAccent: "#F59E0B",
+    glowRgba: "rgba(245, 158, 11, 0.18)",
     icon: Grid3X3,
   },
   {
@@ -151,8 +153,8 @@ const CASSETTE_TAPES: CassetteTapeDef[] = [
     code: "JT-05",
     length: "C-90",
     bias: "TYPE I · STUDIO TAPE",
-    title: "Jam & Backing",
-    labelTitle: "JAM SESSIONS",
+    title: "Backing",
+    labelTitle: "BACKING",
     labelSubtitle: "LIVE GROOVES · 12 KEYS · SOLO SCALES",
     description:
       "Choose a key and style — jam over live synthesized drums, bass, and chords with bar tracking, Tap Tempo, and one-click Fretboard scales.",
@@ -165,9 +167,9 @@ const CASSETTE_TAPES: CassetteTapeDef[] = [
     stickerBg: "bg-gradient-to-r from-[#f4f1ec] via-[#e9e4dc] to-[#dcd4c9]",
     stickerText: "text-[#0c0d10]",
     stickerSubText: "text-[#0c0d10]/70",
-    stripeColor: "bg-[#dc2626]",
-    spineAccent: "#EF4444",
-    glowRgba: "rgba(220, 38, 38, 0.2)",
+    stripeColor: "bg-[#d6cec1]",
+    spineAccent: "#F4F1EC",
+    glowRgba: "rgba(244, 241, 236, 0.13)",
     icon: Disc3,
   },
 ];
@@ -175,7 +177,7 @@ const CASSETTE_TAPES: CassetteTapeDef[] = [
 function TapeReelSpool({ spinning }: { spinning: boolean }) {
   return (
     <div
-      className={`relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-slate-500/80 bg-[#0b0d12] sm:h-9 sm:w-9 ${
+      className={`jt-cassette-reel relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-slate-500/80 bg-[#0b0d12] sm:h-9 sm:w-9 ${
         spinning ? "animate-reel-spin" : ""
       }`}
     >
@@ -183,11 +185,11 @@ function TapeReelSpool({ spinning }: { spinning: boolean }) {
       {[0, 60, 120, 180, 240, 300].map((deg) => (
         <span
           key={deg}
-          className="absolute h-2 w-[2px] bg-slate-200/90"
+          className="jt-cassette-reel-tooth absolute h-2 w-[2px] bg-slate-200/90"
           style={{ transform: `rotate(${deg}deg) translateY(-7px)` }}
         />
       ))}
-      <span className="h-3.5 w-3.5 rounded-full border border-slate-400/70 bg-[#1a202c]" />
+      <span className="jt-cassette-reel-hub h-3.5 w-3.5 rounded-full border border-slate-400/70 bg-[#1a202c]" />
     </div>
   );
 }
@@ -519,48 +521,42 @@ export function InteractiveHome({
   const heroTextOpacity = Math.max(0.08, 1 - heroProgress * 1.15);
 
   return (
-    <div className="min-h-screen w-full bg-[#050608] text-slate-100">
-      {/* Ultra-minimalist full-bleed sticky topbar */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.06] bg-[#050608]/80 backdrop-blur-xl">
-        <div className="relative flex h-16 w-full items-center justify-between px-3 sm:px-6">
+    <div className="jt-home-shell min-h-screen w-full bg-[#0b0a09] text-[#f5f1ea]">
+      {/* Anodized studio sticky topbar */}
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-[#f5f1ea]/[0.08] bg-[#0b0a09]/85 backdrop-blur-xl">
+        <div className="relative mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-8">
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="flex cursor-pointer items-center"
+            className="flex shrink-0 cursor-pointer items-end whitespace-nowrap transition-opacity hover:opacity-90"
           >
-            <BrandLogo className="h-8 w-8 shrink-0" frameless />
-            <span className="-ml-0.5 mt-1.5 text-2xl leading-none font-black tracking-[0.12em] text-white uppercase">
-              <span className="text-red-500">-</span>Tone
+            <BrandLogo className="h-[34px] w-auto shrink-0" frameless />
+            <span className="font-display -ml-1.5 mb-[1px] text-[27px] leading-none font-black tracking-[0.04em] text-[#f5f1ea] uppercase">
+              <span className="text-[#d92d20]">-</span>Tone
             </span>
           </button>
 
-          <nav className="hidden items-center gap-1 md:absolute md:left-1/2 md:flex md:-translate-x-1/2">
-            {CASSETTE_TAPES.map((tape) => (
-              <button
-                key={tape.id}
-                type="button"
-                onClick={() => onNavigate(tape.id)}
-                className="cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap text-slate-400 transition hover:bg-white/[0.06] hover:text-red-400"
-              >
-                {tape.title}
-              </button>
-            ))}
-          </nav>
-
-          <button
-            type="button"
-            onClick={() => onNavigate("song-to-amp")}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-red-800 px-4 py-1.5 text-xs font-extrabold text-white transition hover:bg-red-700"
-          >
-            <span>Dial a Song</span>
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </button>
+          <div className="flex items-center gap-1">
+            <nav className="hidden items-center gap-1 md:flex">
+              {CASSETTE_TAPES.map((tape) => (
+                <button
+                  key={tape.id}
+                  type="button"
+                  onClick={() => onNavigate(tape.id)}
+                  className="flex h-16 cursor-pointer items-center px-3.5 text-[13px] font-bold whitespace-nowrap text-[#989087] transition-colors duration-150 hover:text-[#f5f1ea]"
+                >
+                  {tape.title}
+                </button>
+              ))}
+            </nav>
+            <ThemeToggle />
+          </div>
         </div>
 
-        {/* Subtiele 2px scroll-progress haarlijn */}
+        {/* 2px tube-amber scroll progress hairline */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] origin-left bg-red-600 will-change-transform"
+          className="pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] origin-left bg-[#d92d20] will-change-transform"
           style={{ transform: `scaleX(${pageScrollProgress})` }}
         />
       </header>
@@ -592,17 +588,17 @@ export function InteractiveHome({
               <img
                 src="/images/red-strat-macro.jpg"
                 alt="Candy Apple Red Stratocaster electric guitar"
-                className="h-full w-full object-cover object-center opacity-85"
+                className="jt-hero-photo h-full w-full object-cover object-center opacity-85 transition-[filter,opacity] duration-300"
               />
             </div>
 
             {/* Vaste vignetten op de viewport zodat er NOOIT een rand zichtbaar wordt */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#050608] via-[#050608]/35 to-[#050608]/75" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#050608]/92 via-transparent to-[#050608]/75" />
+            <div className="jt-hero-vignette-v absolute inset-0 bg-gradient-to-t from-[#0b0a09] via-[#0b0a09]/35 to-[#0b0a09]/75" />
+            <div className="jt-hero-vignette-h absolute inset-0 bg-gradient-to-r from-[#0b0a09]/92 via-transparent to-[#0b0a09]/75" />
             <div
               className="absolute inset-0 transition-opacity duration-500"
               style={{
-                background: `radial-gradient(560px circle at ${mouseTilt.mx}% ${mouseTilt.my}%, rgba(185, 28, 28, 0.14), transparent 65%)`,
+                background: `radial-gradient(560px circle at ${mouseTilt.mx}% ${mouseTilt.my}%, rgba(217, 45, 32, 0.14), transparent 65%)`,
               }}
             />
           </div>
@@ -612,7 +608,7 @@ export function InteractiveHome({
             style={{ opacity: heroTextOpacity }}
             className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-center px-6 sm:px-12"
           >
-            <h1 className="flex flex-wrap overflow-hidden text-[clamp(4.4rem,15vw,12rem)] leading-[0.86] font-black tracking-[-0.04em] text-white uppercase drop-shadow-[0_12px_40px_rgba(0,0,0,0.85)] select-none">
+            <h1 className="jt-hero-title font-display flex flex-wrap overflow-hidden text-[clamp(4.4rem,15vw,12rem)] leading-[0.86] font-black tracking-[-0.04em] text-[#f5f1ea] uppercase drop-shadow-[0_12px_40px_rgba(0,0,0,0.85)] select-none">
               {"J-TONE".split("").map((char, idx) => (
                 <span
                   key={idx}
@@ -625,9 +621,9 @@ export function InteractiveHome({
               ))}
             </h1>
 
-            <p className="jt-hero-reveal mt-6 max-w-lg text-base leading-relaxed text-slate-200 drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)] sm:text-xl">
+            <p className="jt-hero-reveal jt-hero-sub mt-6 max-w-lg text-base leading-relaxed text-slate-200 drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)] sm:text-xl">
               Your personal guitar sound studio — engineered around a{" "}
-              <span className="font-semibold text-white">Red Stratocaster</span> and a{" "}
+              <span className="jt-hero-subtitle-accent font-semibold text-white">Red Stratocaster</span> and a{" "}
               <span className="font-semibold text-red-400">Fender Mustang LT25</span>.
             </p>
 
@@ -643,7 +639,7 @@ export function InteractiveHome({
               <button
                 type="button"
                 onClick={scrollToRack}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-black/45 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition hover:border-red-500/60 hover:text-red-300"
+                className="jt-hero-tape-btn inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-black/45 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition hover:border-red-500/60 hover:text-red-300"
               >
                 <ArrowDown className="h-4 w-4 text-red-400" />
                 <span>Tape Rack</span>
@@ -673,7 +669,10 @@ export function InteractiveHome({
           <div className="relative z-10 mx-auto grid w-full max-w-[1380px] grid-cols-1 items-center gap-10 px-6 sm:px-10 lg:grid-cols-12 lg:gap-12">
             {/* LINKER KOLOM: Cassette J-Card / Liner Notes */}
             <div ref={linerNotesRef} className="flex flex-col justify-center lg:col-span-5">
-              <div className="jt-note-anim inline-flex items-center gap-2.5 font-mono text-[11px] font-bold tracking-[0.22em] text-red-400 uppercase">
+              <div
+                className="jt-note-anim inline-flex items-center gap-2.5 font-mono text-[11px] font-bold tracking-[0.22em] uppercase transition-colors duration-300"
+                style={{ color: activeTape.spineAccent }}
+              >
                 <span>{activeTape.code}</span>
                 <span className="text-slate-600">·</span>
                 <span>{activeTape.length}</span>
@@ -696,7 +695,10 @@ export function InteractiveHome({
                     key={item.track}
                     className="jt-note-anim flex items-center gap-4 py-2.5 text-xs sm:text-sm"
                   >
-                    <span className="font-mono text-[11px] font-bold text-red-500">
+                    <span
+                      className="font-mono text-[11px] font-bold transition-colors duration-300"
+                      style={{ color: activeTape.spineAccent }}
+                    >
                       {item.track}
                     </span>
                     <span className="text-slate-200">{item.text}</span>
@@ -709,7 +711,20 @@ export function InteractiveHome({
                 <button
                   type="button"
                   onClick={() => launchTape(activeTape.id)}
-                  className="inline-flex cursor-pointer items-center gap-2.5 rounded-full bg-red-800 px-6 py-3 text-sm font-extrabold text-white shadow-[0_0_30px_rgba(153,27,27,0.38)] transition hover:bg-red-700"
+                  className="jt-btn-press inline-flex cursor-pointer items-center gap-2.5 rounded-full px-6 py-3 text-sm font-extrabold transition-colors duration-300 hover:brightness-110"
+                  style={{
+                    backgroundColor:
+                      activeTape.id === "song-to-amp"
+                        ? "#991b1b"
+                        : activeTape.id === "tuner"
+                          ? "#065f46"
+                          : activeTape.id === "chord-recognizer"
+                            ? "#075985"
+                            : activeTape.id === "fretboard"
+                              ? "#92400e"
+                              : "#f4f1ec",
+                    color: activeTape.id === "jam" ? "#0c0b0a" : "#ffffff",
+                  }}
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
                   <span>Load {activeTape.title}</span>
@@ -728,7 +743,7 @@ export function InteractiveHome({
               </div>
 
               {/* Rack-behuizing (donker geborsteld aluminium/houten rack-randen) */}
-              <div className="relative rounded-2xl border border-white/[0.09] bg-[#0b0d12]/90 p-3 shadow-[0_30px_90px_rgba(0,0,0,0.85)] sm:p-4">
+              <div className="jt-rack-housing relative rounded-2xl border border-white/[0.09] bg-[#0b0d12]/90 p-3 shadow-[0_30px_90px_rgba(0,0,0,0.85)] sm:p-4">
                 <div className="space-y-2.5">
                   {CASSETTE_TAPES.map((tape, idx) => {
                     const isActive = idx === activeIndex;
@@ -778,7 +793,7 @@ export function InteractiveHome({
                             ref={(el) => {
                               cassetteShellRefs.current[idx] = el;
                             }}
-                            className={`relative mr-11 rounded-xl border border-white/[0.12] bg-[#141720] shadow-[0_14px_34px_rgba(0,0,0,0.75)] transition-[padding] duration-500 will-change-transform ${
+                            className={`jt-cassette-shell relative mr-11 rounded-xl border border-white/[0.12] bg-[#141720] shadow-[0_14px_34px_rgba(0,0,0,0.75)] transition-[padding] duration-500 will-change-transform ${
                               isActive ? "p-3 sm:p-4" : "px-3.5 py-2.5 sm:px-4 sm:py-3"
                             } ${
                               loadingState?.tape.id === tape.id && loadingState.origin.fromRack
@@ -798,7 +813,8 @@ export function InteractiveHome({
 
                             {/* Bovenste typografische label-sticker op de cassette */}
                             <div
-                              className={`relative overflow-hidden rounded-lg transition-all duration-500 ${tape.stickerBg} ${
+                              data-sticker={tape.id}
+                              className={`jt-tape-sticker relative overflow-hidden rounded-lg transition-all duration-500 ${tape.stickerBg} ${
                                 isActive ? "px-4 py-3" : "px-3.5 py-2"
                               }`}
                             >
@@ -809,10 +825,11 @@ export function InteractiveHome({
 
                               <div className="flex items-center justify-between gap-3">
                                 <div className="flex min-w-0 items-center gap-3">
-                                  <span
-                                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border border-current/25 font-mono text-[10px] font-black ${tape.stickerText}`}
-                                  >
-                                    A
+                                  <span className={tape.stickerText}>
+                                    <TapeGearArt
+                                      id={tape.id}
+                                      size={isActive ? "md" : "sm"}
+                                    />
                                   </span>
                                   <div className="min-w-0">
                                     <div
@@ -852,21 +869,24 @@ export function InteractiveHome({
                               }`}
                             >
                               <div className="overflow-hidden">
-                                <div className="flex items-center justify-between gap-4 rounded-lg border border-white/[0.08] bg-[#0a0c11] px-4 py-2.5 sm:px-7">
+                                <div className="jt-cassette-window flex items-center justify-between gap-4 rounded-lg border border-white/[0.08] bg-[#0a0c11] px-4 py-2.5 sm:px-7">
                                   <TapeReelSpool spinning={isActive} />
 
                                   {/* Transparant bandvenster met maatstreepjes */}
                                   <div className="flex flex-1 flex-col items-center">
-                                    <div className="flex w-full items-center justify-between border-y border-white/10 py-1 font-mono text-[9px] text-slate-500">
+                                    <div className="jt-cassette-ruler flex w-full items-center justify-between border-y border-white/10 py-1 font-mono text-[9px] text-slate-500">
                                       <span>100</span>
                                       <span>50</span>
-                                      <span className="text-red-400">PLAY</span>
+                                      <span style={{ color: tape.spineAccent }}>PLAY</span>
                                       <span>50</span>
                                       <span>0</span>
                                     </div>
                                     <div className="mt-1.5 flex w-full items-center justify-between text-[10px] font-mono text-slate-400">
                                       <span>{tape.bias}</span>
-                                      <span className="inline-flex items-center gap-1 font-bold text-red-400">
+                                      <span
+                                        className="inline-flex items-center gap-1 font-bold"
+                                        style={{ color: tape.spineAccent }}
+                                      >
                                         OPEN <ArrowUpRight className="h-3 w-3" />
                                       </span>
                                     </div>
@@ -876,10 +896,10 @@ export function InteractiveHome({
                                 </div>
 
                                 {/* Onderste trapezium tape-head rand */}
-                                <div className="mx-auto mt-2 flex h-3.5 w-3/5 items-center justify-around rounded-t-md border-x border-t border-white/10 bg-[#0d1016]">
-                                  <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
-                                  <span className="h-1 w-8 rounded-full bg-slate-800" />
-                                  <span className="h-1.5 w-1.5 rounded-full bg-slate-700" />
+                                <div className="jt-cassette-foot mx-auto mt-2 flex h-3.5 w-3/5 items-center justify-around rounded-t-md border-x border-t border-white/10 bg-[#0d1016]">
+                                  <span className="jt-cassette-pin h-1.5 w-1.5 rounded-full bg-slate-700" />
+                                  <span className="jt-cassette-pin h-1 w-8 rounded-full bg-slate-800" />
+                                  <span className="jt-cassette-pin h-1.5 w-1.5 rounded-full bg-slate-700" />
                                 </div>
                               </div>
                             </div>
@@ -914,7 +934,7 @@ export function InteractiveHome({
                     className="group flex cursor-pointer items-center justify-between border-b border-white/10 py-3.5 text-left transition hover:border-red-500"
                   >
                     <div className="min-w-0 pr-3">
-                      <div className="truncate text-sm font-bold text-white group-hover:text-red-400">
+                      <div className="truncate text-sm font-bold text-slate-100 group-hover:text-red-400">
                         {preset.song}
                       </div>
                       <div className="truncate text-xs text-slate-400">
@@ -938,7 +958,7 @@ export function InteractiveHome({
               href="https://github.com/DuponJarne"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-slate-400 transition hover:text-white"
+              className="inline-flex items-center gap-2 text-slate-400 transition hover:text-slate-100"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -963,10 +983,10 @@ export function InteractiveHome({
       {/* ================================================================= */}
       {loadingState && (
         <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
-          {/* Subtiele donkere sluier zodat je het lege doosje in het rek nog ziet */}
+          {/* Subtiele sluier zodat je het lege doosje in het rek nog ziet */}
           <div
             ref={overlayBackdropRef}
-            className="absolute inset-0 bg-[#050608]/72 backdrop-blur-[2px]"
+            className="jt-deck-overlay-veil absolute inset-0 bg-[#050608]/72 backdrop-blur-[2px]"
           />
 
           {/* DE VLIEGENDE CASSETTE (start op de EXACTE pixels van de tape in het rek!) */}
@@ -977,7 +997,7 @@ export function InteractiveHome({
               top: `${loadingState.origin.top}px`,
               width: `${loadingState.origin.width}px`,
             }}
-            className="fixed z-[55] rounded-xl border border-white/25 bg-[#141720] p-3.5 shadow-[0_28px_80px_rgba(0,0,0,0.95)] will-change-transform sm:p-4"
+            className="jt-cassette-shell fixed z-[55] rounded-xl border border-white/25 bg-[#141720] p-3.5 shadow-[0_28px_80px_rgba(0,0,0,0.95)] will-change-transform sm:p-4"
           >
             <span className="absolute top-2 left-2 h-1.5 w-1.5 rounded-full bg-slate-600" />
             <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-slate-600" />
@@ -986,17 +1006,16 @@ export function InteractiveHome({
 
             {/* Exact dezelfde typografische sticker als in het rek */}
             <div
-              className={`relative overflow-hidden rounded-lg px-4 py-3 ${loadingState.tape.stickerBg}`}
+              data-sticker={loadingState.tape.id}
+              className={`jt-tape-sticker relative overflow-hidden rounded-lg px-4 py-3 ${loadingState.tape.stickerBg}`}
             >
               <div
                 className={`absolute right-0 bottom-0 left-0 h-1 ${loadingState.tape.stripeColor} opacity-80`}
               />
               <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded border border-current/25 font-mono text-[10px] font-black ${loadingState.tape.stickerText}`}
-                  >
-                    A
+                  <span className={loadingState.tape.stickerText}>
+                    <TapeGearArt id={loadingState.tape.id} size="md" />
                   </span>
                   <div className="min-w-0">
                     <div
@@ -1020,10 +1039,10 @@ export function InteractiveHome({
             </div>
 
             {/* Spoelvenster met draaiende spoelen */}
-            <div className="mt-3 flex items-center justify-between gap-4 rounded-lg border border-white/[0.08] bg-[#0a0c11] px-5 py-2.5">
+            <div className="jt-cassette-window mt-3 flex items-center justify-between gap-4 rounded-lg border border-white/[0.08] bg-[#0a0c11] px-5 py-2.5">
               <TapeReelSpool spinning={true} />
               <div className="flex flex-1 flex-col items-center">
-                <div className="flex w-full items-center justify-between border-y border-white/10 py-1 font-mono text-[9px] text-slate-500">
+                <div className="jt-cassette-ruler flex w-full items-center justify-between border-y border-white/10 py-1 font-mono text-[9px] text-slate-500">
                   <span>100</span>
                   <span className="text-red-400">LOAD</span>
                   <span>0</span>
@@ -1043,16 +1062,16 @@ export function InteractiveHome({
               className="w-full max-w-[460px] will-change-transform"
             >
               {/* Bovenrand + gloeiende invoer-gleuf */}
-              <div className="rounded-t-2xl border-x border-t border-white/15 bg-gradient-to-b from-[#1e2433] via-[#131721] to-[#0a0c11] px-5 pt-4 pb-6 shadow-[0_-18px_70px_rgba(0,0,0,0.95)]">
+              <div className="jt-deck-bezel rounded-t-2xl border-x border-t border-white/15 bg-gradient-to-b from-[#1e2433] via-[#131721] to-[#0a0c11] px-5 pt-4 pb-6 shadow-[0_-18px_70px_rgba(0,0,0,0.95)]">
                 <div
                   ref={deckSlotMouthRef}
-                  className="relative mx-auto h-4 w-[88%] rounded-full border border-white/15 bg-black shadow-[inset_0_5px_12px_rgba(0,0,0,1)]"
+                  className="jt-deck-slot-mouth relative mx-auto h-4 w-[88%] rounded-full border border-white/15 bg-black shadow-[inset_0_5px_12px_rgba(0,0,0,1)]"
                 >
                   <div
                     className={`absolute inset-x-4 top-0 h-[2px] rounded-full transition-colors duration-300 ${
                       deckLocked
-                        ? "bg-emerald-400 shadow-[0_0_14px_#34d399]"
-                        : "bg-red-500/90 shadow-[0_0_14px_#ef4444]"
+                        ? "bg-emerald-500 shadow-[0_0_10px_#10b981]"
+                        : "bg-red-500/90 shadow-[0_0_10px_#ef4444]"
                     }`}
                   />
                 </div>
@@ -1063,13 +1082,13 @@ export function InteractiveHome({
                     <span
                       className={`h-2 w-2 rounded-full transition-colors ${
                         deckLocked
-                          ? "bg-emerald-400 shadow-[0_0_10px_#34d399]"
-                          : "animate-pulse bg-red-500 shadow-[0_0_10px_#ef4444]"
+                          ? "bg-emerald-500"
+                          : "animate-pulse bg-red-500"
                       }`}
                     />
                     <span
                       className={
-                        deckLocked ? "font-bold text-emerald-300" : "text-red-300"
+                        deckLocked ? "font-bold text-emerald-400" : "font-semibold text-red-400"
                       }
                     >
                       {deckLocked ? "PLAY · LOADED" : "INSERTING INTO DECK..."}
@@ -1081,8 +1100,8 @@ export function InteractiveHome({
                 </div>
               </div>
 
-              {/* Extra donkere onder-masker tot helemaal aan de schermrand zodat de tape onderin nooit uitsteekt */}
-              <div className="h-24 w-full bg-[#07090d]" />
+              {/* Extra onder-masker tot helemaal aan de schermrand zodat de tape onderin nooit uitsteekt */}
+              <div className="jt-deck-skirt h-24 w-full bg-[#07090d]" />
             </div>
           </div>
         </div>
