@@ -79,6 +79,16 @@ export function TapeGearArt({
         </svg>
       );
       break;
+    case "looper":
+      svg = (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={iconClass}>
+          <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+          <circle cx="8" cy="12" r="2.3" />
+          <circle cx="16" cy="12" r="2.3" />
+          <line x1="10.3" y1="12" x2="13.7" y2="12" strokeLinecap="round" />
+        </svg>
+      );
+      break;
   }
 
   return (

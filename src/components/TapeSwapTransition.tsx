@@ -46,6 +46,12 @@ const DECK_META: Record<
     accent: "#f4f1ec",
     deep: "#575047",
   },
+  looper: {
+    code: "JT-06",
+    deckLabel: "LOOPER IN DECK",
+    accent: "#c084fc",
+    deep: "#3b0764",
+  },
 };
 
 function FullWidthVintageCassette({

@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
       { source: "/fretboard", destination: "/" },
       { source: "/backing", destination: "/" },
       { source: "/jam", destination: "/" },
+      { source: "/looper", destination: "/" },
     ];
   },
 };

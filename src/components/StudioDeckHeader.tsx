@@ -38,6 +38,11 @@ const DECK_TAPES: Record<Exclude<StudioTool, "home">, DeckTapeMeta> = {
     deckLabel: "BACKING IN DECK",
     sideTag: "SIDE A · STUDIO BACKING",
   },
+  looper: {
+    code: "JT-06",
+    deckLabel: "LOOPER IN DECK",
+    sideTag: "SIDE A · 4-TRACK TAPE",
+  },
 };
 
 function SpinningReel() {

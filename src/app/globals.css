@@ -130,6 +130,24 @@
   --color-red-950: #1c1917;
 }
 
+[data-tape="looper"] {
+  --accent: #9333ea;
+  --accent-bright: #c084fc;
+  --accent-deep: #3b0764;
+  --accent-glow: rgba(168, 85, 247, 0.085);
+  --accent-ring: rgba(192, 132, 252, 0.65);
+  --accent-ring-soft: rgba(168, 85, 247, 0.16);
+  --color-red-200: #e9d5ff;
+  --color-red-300: #d8b4fe;
+  --color-red-400: #c084fc;
+  --color-red-500: #a855f7;
+  --color-red-600: #9333ea;
+  --color-red-700: #7e22ce;
+  --color-red-800: #6b21a8;
+  --color-red-900: #581c87;
+  --color-red-950: #3b0764;
+}
+
 html,
 body {
   background-color: var(--bg);
@@ -400,6 +418,15 @@ html.light [data-tape="jam"] {
   --color-red-500: #575047;
 }
 
+html.light [data-tape="looper"] {
+  --accent: #7e22ce;
+  --accent-bright: #6b21a8;
+  --accent-deep: #c084fc;
+  --color-red-200: #3b0764;
+  --color-red-300: #581c87;
+  --color-red-400: #7e22ce;
+}
+
 html.light body,
 html.light .jt-studio-chassis,
 html.light .jt-home-shell {
@@ -445,6 +472,10 @@ html.light main input[type="password"] {
   background-color: #f4eee2;
   color: #1a1612;
   border-color: rgba(26, 22, 18, 0.18);
+}
+html.light main input.jt-inline-input {
+  background-color: transparent !important;
+  border-color: transparent !important;
 }
 
 html.light main option {
@@ -575,6 +606,26 @@ html.light .jt-hero-tape-btn:hover {
   color: #991b1b !important;
 }
 
+html.light .jt-stack-arrow {
+  background-color: rgba(244, 238, 226, 0.8) !important;
+  border-color: rgba(26, 22, 18, 0.2) !important;
+  color: #1a1612 !important;
+}
+html.light .jt-stack-arrow:hover {
+  background-color: #f4eee2 !important;
+  border-color: rgba(26, 22, 18, 0.4) !important;
+}
+html.light .jt-stack-pills {
+  background-color: rgba(244, 238, 226, 0.84) !important;
+  border-color: rgba(26, 22, 18, 0.18) !important;
+}
+html.light .jt-stack-pills button:not([style]) {
+  color: #4e463c !important;
+}
+html.light .jt-stack-pills button:not([style]):hover {
+  color: #1a1612 !important;
+}
+
 html.light .border-\[\#f5f1ea\]\/\[0\.08\],
 html.light .border-\[\#f5f1ea\]\/\[0\.09\],
 html.light .border-\[\#f5f1ea\]\/10,
@@ -663,13 +714,18 @@ html.light .jt-tape-sticker[data-sticker="chord-recognizer"] {
 html.light .jt-tape-sticker[data-sticker="fretboard"] {
   background: linear-gradient(90deg, #d97706 0%, #b45309 100%) !important;
 }
+html.light .jt-tape-sticker[data-sticker="looper"] {
+  background: linear-gradient(90deg, #7e22ce 0%, #6b21a8 100%) !important;
+}
 html.light .jt-tape-sticker[data-sticker="tuner"] *,
 html.light .jt-tape-sticker[data-sticker="chord-recognizer"] *,
-html.light .jt-tape-sticker[data-sticker="fretboard"] * {
+html.light .jt-tape-sticker[data-sticker="fretboard"] *,
+html.light .jt-tape-sticker[data-sticker="looper"] * {
   color: #ffffff !important;
 }
 html.light .jt-tape-sticker[data-sticker="tuner"] .font-mono,
 html.light .jt-tape-sticker[data-sticker="chord-recognizer"] .font-mono,
-html.light .jt-tape-sticker[data-sticker="fretboard"] .font-mono {
+html.light .jt-tape-sticker[data-sticker="fretboard"] .font-mono,
+html.light .jt-tape-sticker[data-sticker="looper"] .font-mono {
   color: rgba(255, 255, 255, 0.85) !important;
 }

@@ -8,11 +8,13 @@ import {
   Grid3X3,
   Loader2,
   Music,
+  Repeat2,
   SlidersHorizontal,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CheatSheet } from "@/components/CheatSheet";
 import { ChordRecognizer } from "@/components/ChordRecognizer";
+import { FourTrackLooper } from "@/components/FourTrackLooper";
 import { FretboardExplorer } from "@/components/FretboardExplorer";
 import { InteractiveHome, StudioTool } from "@/components/InteractiveHome";
 import { JamProgressions } from "@/components/JamProgressions";
@@ -43,6 +45,7 @@ const TOOL_TO_PATH: Record<ActiveTool, string> = {
   "chord-recognizer": "/chords",
   fretboard: "/fretboard",
   jam: "/backing",
+  looper: "/looper",
 };
 
 function pathToTool(pathname: string): ActiveTool {
@@ -60,6 +63,8 @@ function pathToTool(pathname: string): ActiveTool {
     case "/backing":
     case "/jam":
       return "jam";
+    case "/looper":
+      return "looper";
     default:
       return "home";
   }
@@ -377,6 +382,12 @@ export default function HomePage() {
       mobileLabel: "Backing",
       icon: Disc3,
     },
+    {
+      id: "looper",
+      label: "Looper",
+      mobileLabel: "Looper",
+      icon: Repeat2,
+    },
   ];
 
   const measureNavRect = (
@@ -444,6 +455,7 @@ export default function HomePage() {
       "3": "chord-recognizer",
       "4": "fretboard",
       "5": "jam",
+      "6": "looper",
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -501,7 +513,7 @@ export default function HomePage() {
           className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-[#0d1016]/95 backdrop-blur-lg md:hidden"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >
-          <div className="grid grid-cols-5">
+          <div className="grid grid-cols-6">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -818,7 +830,7 @@ export default function HomePage() {
                 initialScaleId={fretboardPreset.scaleId}
               />
             </>
-          ) : (
+          ) : activeTool === "jam" ? (
             <>
               <StudioDeckHeader
                 tool="jam"
@@ -839,6 +851,18 @@ export default function HomePage() {
                 }}
               />
             </>
+          ) : (
+            <>
+              <StudioDeckHeader
+                tool="looper"
+                title="Looper"
+                subtitle="4-track live tape looper & Riff Vault — record via LT25 USB or mic, overdub in sync, and archive your riffs"
+                onEject={() => selectTool("home")}
+                isSwapping={Boolean(swapState)}
+              />
+
+              <FourTrackLooper />
+            </>
           )}
 
           <footer className="mt-12 border-t border-[#f5f1ea]/[0.07] pt-6 text-center font-mono text-[11px] text-[#6f685f]">
@@ -853,7 +877,7 @@ export default function HomePage() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-[#f5f1ea]/[0.08] bg-[#0b0a09]/95 backdrop-blur-lg md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTool === item.id;
