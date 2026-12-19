@@ -20,7 +20,6 @@ import { InteractiveHome, StudioTool } from "@/components/InteractiveHome";
 import { JamProgressions } from "@/components/JamProgressions";
 import { LockScreen } from "@/components/LockScreen";
 import { SavedPresets } from "@/components/SavedPresets";
-import { SongAutocomplete } from "@/components/SongAutocomplete";
 import { StudioDeckHeader } from "@/components/StudioDeckHeader";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
@@ -31,7 +30,6 @@ import { deletePreset, loadPresets, savePreset } from "@/lib/storage";
 import {
   AmpKnobs,
   PICKUP_AUTO,
-  PICKUP_OPTIONS,
   SavedPreset,
   ToneSettings,
 } from "@/types/tone";
@@ -108,8 +106,6 @@ export default function HomePage() {
   // Formulier-velden
   const [artist, setArtist] = useState("");
   const [song, setSong] = useState("");
-  const [pickupChoice, setPickupChoice] = useState<string>(PICKUP_AUTO);
-  const [isHss, setIsHss] = useState(false);
   const [extraInstructions, setExtraInstructions] = useState("");
 
   // Status & resultaat
@@ -197,8 +193,8 @@ export default function HomePage() {
         body: JSON.stringify({
           artist: artist.trim(),
           song: song.trim(),
-          pickupChoice,
-          isHss,
+          pickupChoice: PICKUP_AUTO,
+          isHss: false,
           feedback: extraInstructions.trim() || undefined,
         }),
       });
@@ -235,8 +231,8 @@ export default function HomePage() {
         body: JSON.stringify({
           artist: currentTone.artist,
           song: currentTone.song,
-          pickupChoice,
-          isHss,
+          pickupChoice: PICKUP_AUTO,
+          isHss: false,
           feedback,
           previousSettings: { ...currentTone, knobs },
         }),
@@ -320,7 +316,6 @@ export default function HomePage() {
     setNotes(preset.notes || "");
     setArtist(preset.artist);
     setSong(preset.song);
-    setIsHss(preset.is_hss);
     setActiveTool("song-to-amp");
     setActiveTab("generator");
     if (typeof window !== "undefined" && window.location.pathname !== "/tone-match") {
@@ -649,13 +644,6 @@ export default function HomePage() {
                 <div className="space-y-10">
                   {/* Open studio input console — no outer box */}
                   <form onSubmit={handleGenerate} className="space-y-5">
-                    <SongAutocomplete
-                      onSelect={(pickedArtist, pickedSong) => {
-                        setArtist(pickedArtist);
-                        setSong(pickedSong);
-                      }}
-                    />
-
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label
@@ -690,39 +678,6 @@ export default function HomePage() {
                           className="jt-input w-full rounded-lg px-3.5 py-2.5 text-sm"
                         />
                       </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end">
-                      <div className="sm:col-span-2">
-                        <label
-                          htmlFor="pickup-select"
-                          className="mb-1.5 block font-mono text-[11px] font-medium tracking-[0.12em] text-[#9e968c] uppercase"
-                        >
-                          Pickup Position (5-Way Switch)
-                        </label>
-                        <select
-                          id="pickup-select"
-                          value={pickupChoice}
-                          onChange={(e) => setPickupChoice(e.target.value)}
-                          className="jt-input w-full rounded-lg px-3.5 py-2.5 text-sm"
-                        >
-                          {PICKUP_OPTIONS.map((option) => (
-                            <option key={option} value={option} className="bg-[#12100e]">
-                              {option}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <label className="jt-well flex h-[42px] cursor-pointer items-center gap-2.5 rounded-lg px-3.5 text-xs font-medium text-[#c9c2b8] transition-colors duration-150 hover:border-[#f5f1ea]/20 hover:text-[#f5f1ea]">
-                        <input
-                          type="checkbox"
-                          checked={isHss}
-                          onChange={(e) => setIsHss(e.target.checked)}
-                          className="h-4 w-4 rounded accent-[#d92d20]"
-                        />
-                        <span>Bridge Humbucker (HSS)</span>
-                      </label>
                     </div>
 
                     <div>
