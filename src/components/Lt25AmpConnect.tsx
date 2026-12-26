@@ -324,29 +324,29 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
               className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
                 connected
                   ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-                  : "border-[#f5f1ea]/10 bg-[#080706] text-[#9e968c]"
+                  : "border-ink/10 bg-well text-ink-muted"
               }`}
             >
               <Usb className="h-4 w-4" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display text-sm font-semibold text-[#f5f1ea]">
+                <h3 className="font-display text-sm font-semibold text-ink">
                   Mustang LT25 Direct USB
                 </h3>
                 {connected && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 tabular-nums text-xs font-semibold text-emerald-300">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
                     CONNECTED{firmware ? ` · FW ${firmware}` : ""}
                   </span>
                 )}
                 {isAuditioning && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#ef4444]/35 bg-[#ef4444]/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#fecaca]">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-accent-bright/35 bg-accent-bright/12 px-2 py-0.5 tabular-nums text-xs font-semibold text-accent-bright">
                     LIVE AUDITION
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 text-xs text-[#9e968c]">
+              <p className="mt-0.5 text-xs text-ink-muted">
                 {!supported
                   ? "Use Chrome or Edge on desktop to send tones directly over Micro-USB."
                   : connected
@@ -362,7 +362,7 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                 type="button"
                 onClick={handleConnect}
                 disabled={!supported || connecting}
-                className="jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#ef4444]/40 bg-[#ef4444]/12 px-3.5 py-2 text-xs font-semibold text-[#fecaca] hover:border-[#ef4444]/70 hover:bg-[#ef4444]/20 disabled:cursor-not-allowed disabled:opacity-45"
+                className="jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-lg border border-accent-bright/40 bg-accent-bright/12 px-3.5 py-2 text-xs font-semibold text-accent-bright hover:border-accent-bright/70 hover:bg-accent-bright/20 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {connecting ? (
                   <>
@@ -400,7 +400,7 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                     onClick={handleExitAudition}
                     disabled={isPushing}
                     title="Exit audition and return to your amp's previous preset"
-                    className="jt-btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#f5f1ea]/12 bg-[#080706]/80 px-3 py-2 text-xs font-semibold text-[#f5f1ea] hover:border-[#f5f1ea]/25 disabled:opacity-50"
+                    className="jt-btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/12 bg-well/80 px-3 py-2 text-xs font-semibold text-ink hover:border-ink/25 disabled:opacity-50"
                   >
                     <Undo2 className="h-3.5 w-3.5" />
                     <span>Exit Audition</span>
@@ -413,8 +413,8 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                   disabled={isSavingSlot}
                   className={`jt-btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold ${
                     showSlotDrawer
-                      ? "border-[#ef4444]/50 bg-[#ef4444]/15 text-[#f5f1ea]"
-                      : "border-[#f5f1ea]/12 bg-[#080706]/80 text-[#c9c2b8] hover:border-[#f5f1ea]/25 hover:text-[#f5f1ea]"
+                      ? "border-accent-bright/50 bg-accent-bright/15 text-ink"
+                      : "border-ink/12 bg-well/80 text-ink-soft hover:border-ink/25 hover:text-ink"
                   }`}
                 >
                   <HardDriveUpload className="h-3.5 w-3.5" />
@@ -425,7 +425,7 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                   type="button"
                   onClick={handleDisconnect}
                   title="Disconnect LT25"
-                  className="jt-btn-press inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#f5f1ea]/10 bg-transparent px-2.5 py-2 text-xs text-[#9e968c] hover:border-[#f5f1ea]/25 hover:text-[#f5f1ea]"
+                  className="jt-btn-press inline-flex cursor-pointer items-center gap-1 rounded-lg border border-ink/10 bg-transparent px-2.5 py-2 text-xs text-ink-muted hover:border-ink/25 hover:text-ink"
                 >
                   <Unplug className="h-3.5 w-3.5" />
                 </button>
@@ -457,7 +457,7 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                     lastBackup.rawJson
                   )
                 }
-                className="inline-flex cursor-pointer items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/20"
+                className="inline-flex cursor-pointer items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20"
               >
                 <Download className="h-3 w-3" />
                 <span>
@@ -484,7 +484,7 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                       setSelectedSlot(firstEmptySlot.slot);
                       setConfirmOverwrite(false);
                     }}
-                    className="cursor-pointer rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+                    className="cursor-pointer rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
                   >
                     Pick Empty Slot (#
                     {String(firstEmptySlot.slot).padStart(2, "0")})
@@ -494,7 +494,7 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                   type="button"
                   onClick={() => void scanAmpSlots()}
                   disabled={scanningSlots}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/[0.1] bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:border-white/[0.2] hover:text-white disabled:opacity-50"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-white/[0.1] bg-white/[0.03] px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-white/[0.2] hover:text-white disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`h-3 w-3 ${scanningSlots ? "animate-spin" : ""}`}
@@ -512,7 +512,7 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
               <div className="space-y-2 py-2">
                 <div className="flex items-center justify-between text-xs text-slate-400">
                   <span>Reading your amp&apos;s 60 preset slots...</span>
-                  <span className="font-mono">{scanProgress} / 60</span>
+                  <span className="tabular-nums">{scanProgress} / 60</span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
                   <div
@@ -528,7 +528,7 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                   <div className="sm:col-span-7">
                     <label
                       htmlFor="lt25-slot-select"
-                      className="mb-1.5 block text-[11px] font-medium text-slate-400"
+                      className="mb-1.5 block text-xs font-medium text-slate-400"
                     >
                       Target Amp Slot
                     </label>
@@ -539,7 +539,7 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                         setSelectedSlot(Number(e.target.value));
                         setConfirmOverwrite(false);
                       }}
-                      className="w-full rounded-lg border border-white/[0.1] bg-[#0e1015] px-3 py-2 font-mono text-xs text-white focus:border-red-500/70 focus:outline-none"
+                      className="w-full rounded-lg border border-white/[0.1] bg-raised px-3 py-2 tabular-nums text-xs text-white focus:border-red-500/70 focus:outline-none"
                     >
                       {(slots.length > 0
                         ? slots
@@ -562,10 +562,10 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                   <div className="sm:col-span-5">
                     <label
                       htmlFor="lt25-preset-name"
-                      className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-slate-400"
+                      className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-400"
                     >
                       <span>Amp Display Name</span>
-                      <span className="font-mono text-[10px] text-slate-500">
+                      <span className="tabular-nums text-xs text-slate-500">
                         {presetName.slice(0, 16).length}/16
                       </span>
                     </label>
@@ -576,7 +576,7 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                       value={presetName}
                       onChange={(e) => setPresetName(e.target.value)}
                       placeholder="SONG NAME"
-                      className="w-full rounded-lg border border-white/[0.1] bg-[#0e1015] px-3 py-2 font-mono text-xs uppercase text-white placeholder-slate-500 focus:border-red-500/70 focus:outline-none"
+                      className="w-full rounded-lg border border-white/[0.1] bg-raised px-3 py-2 tabular-nums text-xs text-white placeholder-slate-500 focus:border-red-500/70 focus:outline-none"
                     />
                   </div>
                 </div>

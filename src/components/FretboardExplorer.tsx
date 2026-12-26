@@ -186,7 +186,7 @@ export function FretboardExplorer({
               }}
               className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                 mode === "scale"
-                  ? "bg-red-800 text-white"
+                  ? "bg-red-800 text-on-accent"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -200,7 +200,7 @@ export function FretboardExplorer({
               }}
               className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                 mode === "chord"
-                  ? "bg-red-800 text-white"
+                  ? "bg-red-800 text-on-accent"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -217,7 +217,7 @@ export function FretboardExplorer({
               clearPlaybackTimers();
               setRootIndex(Number(e.target.value));
             }}
-            className="w-20 rounded-lg border border-white/[0.09] bg-[#0b0a09] px-2.5 py-1.5 text-sm font-semibold text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
+            className="w-20 rounded-lg border border-white/[0.09] bg-ground px-2.5 py-1.5 text-sm font-semibold text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
           >
             {CHROMATIC_NOTES.map((note, idx) => (
               <option key={note} value={idx}>
@@ -237,7 +237,7 @@ export function FretboardExplorer({
                   clearPlaybackTimers();
                   setScaleId(e.target.value);
                 }}
-                className="w-full rounded-lg border border-white/[0.09] bg-[#0b0a09] px-3 py-1.5 text-sm font-medium text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
+                className="w-full rounded-lg border border-white/[0.09] bg-ground px-3 py-1.5 text-sm font-medium text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
               >
                 {SCALES.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -254,7 +254,7 @@ export function FretboardExplorer({
                   clearPlaybackTimers();
                   setChordId(e.target.value);
                 }}
-                className="w-full rounded-lg border border-white/[0.09] bg-[#0b0a09] px-3 py-1.5 text-sm font-medium text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
+                className="w-full rounded-lg border border-white/[0.09] bg-ground px-3 py-1.5 text-sm font-medium text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
               >
                 {CHORDS.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -272,7 +272,7 @@ export function FretboardExplorer({
               aria-label="Tuning"
               value={tuningId}
               onChange={(e) => setTuningId(e.target.value)}
-              className="w-full rounded-lg border border-white/[0.09] bg-[#0b0a09] px-3 py-1.5 text-sm font-medium text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
+              className="w-full rounded-lg border border-white/[0.09] bg-ground px-3 py-1.5 text-sm font-medium text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none"
             >
               {TUNINGS.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -294,13 +294,13 @@ export function FretboardExplorer({
             {formulaNotes.map((item) => (
               <div key={`${item.note}-${item.interval}`} className="text-center">
                 <div
-                  className={`font-mono text-sm font-bold ${
+                  className={`tabular-nums text-sm font-bold ${
                     item.isRoot ? "text-red-400" : "text-slate-100"
                   }`}
                 >
                   {item.note}
                 </div>
-                <div className="font-mono text-[11px] text-slate-500">
+                <div className="tabular-nums text-xs text-slate-500">
                   {item.interval}
                 </div>
               </div>
@@ -316,7 +316,7 @@ export function FretboardExplorer({
               onClick={() => setDisplayMode("notes")}
               className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                 displayMode === "notes"
-                  ? "bg-red-800 text-white"
+                  ? "bg-red-800 text-on-accent"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -327,7 +327,7 @@ export function FretboardExplorer({
               onClick={() => setDisplayMode("intervals")}
               className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                 displayMode === "intervals"
-                  ? "bg-red-800 text-white"
+                  ? "bg-red-800 text-on-accent"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -342,7 +342,7 @@ export function FretboardExplorer({
             className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-[transform,background-color] duration-150 active:scale-[0.97] ${
               isPlaying
                 ? "border border-white/[0.15] bg-white/[0.06] text-white hover:bg-white/[0.1]"
-                : "bg-red-800 text-white hover:bg-red-700"
+                : "bg-red-800 text-on-accent hover:bg-red-700"
             }`}
           >
             {isPlaying ? (
@@ -369,7 +369,7 @@ export function FretboardExplorer({
               Root ({rootName})
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-slate-100" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#f4f4f2] ring-1 ring-black/40" />
               {mode === "scale" ? "Scale note" : "Chord note"}
             </span>
           </div>
@@ -378,7 +378,7 @@ export function FretboardExplorer({
               <Volume2 className="h-3.5 w-3.5" />
               Click any note to hear it
             </span>
-            <span className="font-mono text-[11px] text-slate-400 lg:hidden">
+            <span className="tabular-nums text-xs text-slate-400 lg:hidden">
               · Scroll neck →
             </span>
           </span>
@@ -387,7 +387,7 @@ export function FretboardExplorer({
         <div className="overflow-x-auto pb-2">
           <div className="min-w-[820px]">
             {/* Fretboard body */}
-            <div className="relative rounded-xl border border-white/[0.09] bg-gradient-to-b from-[#241710] via-[#1b110c] to-[#241710] py-2">
+            <div className="relative rounded-xl bg-[#131416] py-2">
               {/* Inlay dots op de achtergrond */}
               <div className="pointer-events-none absolute inset-0 grid grid-cols-[42px_46px_repeat(15,minmax(0,1fr))]">
                 <div />
@@ -395,15 +395,15 @@ export function FretboardExplorer({
                 {Array.from({ length: FRET_COUNT }, (_, i) => i + 1).map((fret) => (
                   <div
                     key={`inlay-${fret}`}
-                    className="relative flex items-center justify-center border-r border-slate-400/35"
+                    className="relative flex items-center justify-center border-r border-[#f4f4f2]/20"
                   >
                     {SINGLE_INLAY_FRETS.has(fret) && (
-                      <span className="h-3 w-3 rounded-full bg-amber-100/20" />
+                      <span className="h-3 w-3 rounded-full bg-[#f4f4f2]/20" />
                     )}
                     {DOUBLE_INLAY_FRETS.has(fret) && (
                       <div className="flex h-full flex-col items-center justify-around py-8">
-                        <span className="h-3 w-3 rounded-full bg-amber-100/25" />
-                        <span className="h-3 w-3 rounded-full bg-amber-100/25" />
+                        <span className="h-3 w-3 rounded-full bg-[#f4f4f2]/20" />
+                        <span className="h-3 w-3 rounded-full bg-[#f4f4f2]/20" />
                       </div>
                     )}
                   </div>
@@ -419,12 +419,12 @@ export function FretboardExplorer({
                   >
                     {/* Snaarlijn over frets 0..15 */}
                     <div
-                      className="pointer-events-none absolute right-0 left-[42px] bg-gradient-to-r from-slate-300/75 via-slate-400/65 to-slate-300/75"
+                      className="pointer-events-none absolute right-0 left-[42px] bg-gradient-to-r from-[#f4f4f2]/50 via-[#f4f4f2]/35 to-[#f4f4f2]/50"
                       style={{ height: `${str.thicknessPx}px` }}
                     />
 
                     {/* Snaarnaam links */}
-                    <div className="z-10 flex items-center justify-center font-mono text-sm font-bold text-amber-100/80">
+                    <div className="z-10 flex items-center justify-center tabular-nums text-sm font-bold text-[#f4f4f2]/80">
                       {str.label}
                     </div>
 
@@ -437,16 +437,16 @@ export function FretboardExplorer({
                       const isActive = activeMidi === midi;
 
                       return (
-                        <div className="relative z-10 flex h-full items-center justify-center border-r-[5px] border-amber-100/85">
+                        <div className="relative z-10 flex h-full items-center justify-center border-r-[5px] border-[#f4f4f2]/85">
                           {match && (
                             <button
                               type="button"
                               onClick={() => handlePlaySingleNote(midi)}
                               title={`${CHROMATIC_NOTES[noteClass]} (open string)`}
-                              className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full font-mono text-xs font-extrabold shadow-md transition ${
+                              className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full tabular-nums text-xs font-extrabold shadow-md transition ${
                                 isRoot
-                                  ? "bg-red-800 text-white hover:bg-red-700"
-                                  : "bg-[#f5f1ea] text-[#141210] hover:bg-white"
+                                  ? "bg-red-800 text-on-accent hover:bg-red-700"
+                                  : "bg-[#f4f4f2] text-black hover:bg-white"
                               } ${isActive ? "scale-115 ring-3 ring-red-300" : ""}`}
                             >
                               {displayMode === "notes"
@@ -476,10 +476,10 @@ export function FretboardExplorer({
                               type="button"
                               onClick={() => handlePlaySingleNote(midi)}
                               title={`${CHROMATIC_NOTES[noteClass]} · Fret ${fret} (${match.label})`}
-                              className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full font-mono text-xs font-extrabold shadow-md transition ${
+                              className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full tabular-nums text-xs font-extrabold shadow-md transition ${
                                 isRoot
-                                  ? "bg-red-800 text-white hover:bg-red-700"
-                                  : "bg-[#f5f1ea] text-[#141210] hover:bg-white"
+                                  ? "bg-red-800 text-on-accent hover:bg-red-700"
+                                  : "bg-[#f4f4f2] text-black hover:bg-white"
                               } ${isActive ? "scale-115 ring-3 ring-red-300" : ""}`}
                             >
                               {displayMode === "notes"
@@ -496,9 +496,9 @@ export function FretboardExplorer({
             </div>
 
             {/* Fret-nummers onderaan */}
-            <div className="mt-2 grid grid-cols-[42px_46px_repeat(15,minmax(0,1fr))] text-center font-mono text-xs text-slate-500">
+            <div className="mt-2 grid grid-cols-[42px_46px_repeat(15,minmax(0,1fr))] text-center tabular-nums text-xs text-slate-500">
               <div />
-              <div className="text-[10px] text-slate-600">0</div>
+              <div className="text-xs text-slate-600">0</div>
               {Array.from({ length: FRET_COUNT }, (_, i) => i + 1).map((fret) => (
                 <div
                   key={`num-${fret}`}

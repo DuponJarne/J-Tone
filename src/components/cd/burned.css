@@ -1,0 +1,429 @@
+/* ---------- Zelfgebrande CD ---------- */
+
+.cdr {
+  width: 100%;
+  font-size: 4px;
+  container-type: inline-size;
+}
+.cdr-face {
+  overflow: hidden;
+  mask: radial-gradient(circle closest-side, transparent 38.4%, #000 38.7%);
+  background: linear-gradient(155deg, #f1f1ee, #d9dadb);
+}
+.cdr-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cdr-title,
+.cdr-artist {
+  position: absolute;
+  color: var(--marker);
+  font-family: var(--font-hand);
+  line-height: 0.95;
+  text-align: center;
+  white-space: nowrap;
+}
+.cdr-title {
+  inset: 70% 0 9%;
+  display: grid;
+  align-content: center;
+  font-size: var(--size);
+}
+.cdr-title > span {
+  transform: rotate(var(--tilt));
+}
+.cdr-artist {
+  inset: 15% 0 auto;
+  font-size: 7.5cqw;
+  transform: rotate(calc(var(--tilt) * -1));
+}
+/* Op een hoes komt de titel op een wit strookje */
+.cdr[data-cover] .cdr-title {
+  background: #f3f3f0;
+}
+
+/* ---------- Rijtje doosjes op Tone Match ---------- */
+
+.cases {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(0.75rem, 1.9vw, 1.5rem);
+  padding-top: 3.25rem;
+}
+/* Zelfde maten als de 3D-case op de home: 1,42 breed, 1,25 hoog, disc 1,2 */
+.case {
+  position: relative;
+  display: block;
+  aspect-ratio: 1.42 / 1.25;
+  border-radius: 4px;
+  background: var(--tray) center / 100% 100%;
+  box-shadow: 0 10px 22px -8px #0009;
+}
+button.case {
+  cursor: pointer;
+}
+.case-disc {
+  position: absolute;
+  top: 2%;
+  left: 11.6%;
+  width: 84.5%;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.case[data-on] .case-disc {
+  transform: translateY(-14%) rotate(-20deg);
+}
+/* Het rugje, met de titel in stift */
+.case-spine {
+  position: absolute;
+  inset: 1.5% auto 1.5% 0;
+  display: grid;
+  place-items: center;
+  width: 7.2%;
+  overflow: hidden;
+  border-radius: 3px 0 0 3px;
+  background: #f1efe9;
+  color: #14151a;
+}
+.case-spine > span {
+  max-height: 94%;
+  overflow: hidden;
+  writing-mode: vertical-rl;
+  font-family: var(--font-hand);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* Het deksel: heldere randen en één lichtbaan, over de CD heen */
+.case-lid,
+.case[data-empty]::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    116deg,
+    #ffffff2b,
+    #ffffff0a 24%,
+    transparent 25% 46%,
+    #ffffff17 47% 58%,
+    transparent 59%
+  );
+  box-shadow:
+    inset 0 0 0 1.5px #ffffff8c,
+    inset 0 0 0 4px #ffffff1f;
+  content: "";
+}
+.case[data-empty] {
+  opacity: 0.4;
+}
+.case:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+.cases .cd-callout-text span {
+  overflow: hidden;
+  max-width: 13rem;
+  text-overflow: ellipsis;
+}
+.cases-all {
+  display: inline-flex;
+  gap: 0.75rem;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cases-all > span {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  transition: background-color 160ms, color 160ms;
+}
+@media (hover: hover) {
+  .cases-all:hover > span {
+    background: var(--ink);
+    color: var(--bg);
+  }
+}
+@media (max-width: 767px) {
+  .cases {
+    grid-template-columns: none;
+    grid-auto-columns: 44%;
+    grid-auto-flow: column;
+    margin-inline: -1rem;
+    padding: 1rem 1rem 1.25rem;
+    overflow-x: auto;
+    scroll-padding-inline: 1rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .case {
+    scroll-snap-align: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .case-disc {
+    transition: none;
+  }
+}
+
+/* ---------- Het mapje ---------- */
+
+.wallet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 15rem;
+  gap: 2rem;
+  align-items: start;
+}
+.wallet-book {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 10px;
+  border-radius: 16px;
+  background: #1d1f22;
+  box-shadow: inset 0 0 0 1px #34373b;
+  perspective: 1800px;
+  touch-action: pan-y;
+}
+.wallet[data-single] .wallet-book {
+  grid-template-columns: 1fr;
+}
+.wallet-page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px;
+  background: #0d0e10;
+}
+.wallet-page[data-side="left"] {
+  border-radius: 9px 2px 2px 9px;
+  box-shadow: inset -22px 0 24px -20px #000;
+}
+.wallet-page[data-side="right"] {
+  border-radius: 2px 9px 9px 2px;
+  box-shadow: inset 22px 0 24px -20px #000;
+}
+.wallet-page[data-side="left"] {
+  border-right: 1px solid #2a2c30;
+}
+
+.pocket {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 5%;
+  border-radius: 8px;
+  background: #17191c;
+}
+button.pocket {
+  cursor: pointer;
+}
+.pocket-disc {
+  display: block;
+  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* Het plastic: opening bovenaan, met een duimuitsparing */
+.pocket::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(118deg, transparent 22%, #ffffff24 23% 31%, transparent 32% 37%, #ffffff17 38% 41%, transparent 42%);
+  box-shadow: inset 0 0 0 1px #ffffff26;
+  content: "";
+  mask: radial-gradient(ellipse 24% 12% at 50% 0, transparent 97%, #000);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  button.pocket:hover .pocket-disc {
+    transform: translateY(-4%) rotate(-5deg);
+  }
+}
+.pocket[aria-pressed="true"] {
+  z-index: 1;
+}
+.pocket[aria-pressed="true"] .pocket-disc,
+.pocket[aria-pressed="true"]:hover .pocket-disc {
+  transform: translateY(-9%);
+}
+.pocket[aria-pressed="true"]::after {
+  box-shadow: inset 0 0 0 2px var(--album);
+}
+.pocket:focus-visible {
+  outline: 2px solid #f4f4f2;
+  outline-offset: 2px;
+}
+
+/* Het blad dat omslaat ligt over de helft waar het vandaan komt */
+.wallet-leaf {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  bottom: 10px;
+  left: 50%;
+  z-index: 3;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.wallet[data-single] .wallet-leaf {
+  left: 10px;
+}
+.wallet-leaf > .wallet-page {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+.wallet-leaf > .wallet-page:nth-child(2) {
+  transform: rotateY(180deg);
+}
+.wallet[data-single] .wallet-book {
+  overflow: clip;
+}
+
+.wallet-turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.wallet-turn button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--ink);
+  cursor: pointer;
+}
+.wallet-turn button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.wallet-info h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.wallet-info dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 1rem;
+  margin: 1.1rem 0;
+  font-size: 14px;
+}
+.wallet-info dt {
+  color: var(--ink-muted);
+}
+.wallet-info dd {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 899px) {
+  .wallet {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+/* ---------- Branden ---------- */
+
+@property --burn {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 51%;
+}
+.burn {
+  position: fixed;
+  right: clamp(1rem, 3vw, 2.5rem);
+  bottom: 2rem;
+  z-index: 50;
+  width: 15rem;
+  pointer-events: none;
+}
+.burn-disc {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: drop-shadow(0 14px 26px #0008);
+}
+.burn-spin,
+.burn-blank,
+.burn-print {
+  position: absolute;
+  inset: 0;
+}
+/* Onbeschreven kant: spiegelend, met regenboog */
+.burn-blank {
+  border-radius: 50%;
+  background: conic-gradient(
+    #c9ced6, #8fe3d8 9%, #c5b6f2 16%, #b9bfc9 25%, #e6e9ee 38%, #f2b7cd 47%, #f4e3a0 54%,
+    #b5bbc5 63%, #dfe3e9 78%, #9ccff5 88%, #c9ced6
+  );
+  mask: radial-gradient(circle closest-side, transparent 12.4%, #000 12.7%);
+}
+.burn-print {
+  mask: radial-gradient(circle closest-side, #000 calc(var(--burn) * 2), transparent calc(var(--burn) * 2 + 1%));
+}
+.burn-laser {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 6px 3px #ff3b2e,
+    0 0 26px 9px #ff3b2ea0;
+}
+.burn:not([data-status="burning"]) .burn-laser {
+  opacity: 0;
+}
+.burn-text {
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.35rem 0.7rem;
+  margin: 0.9rem auto 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .burn {
+    right: 50%;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    width: 12rem;
+    margin-right: -6rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burn-laser {
+    display: none;
+  }
+  .pocket-disc {
+    transition: none;
+  }
+}

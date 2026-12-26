@@ -1,151 +1,119 @@
 @import "tailwindcss";
 
 @theme inline {
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-dim: var(--ink-dim);
+  --color-ground: var(--bg);
+  --color-well: var(--well);
+  --color-raised: var(--surface-raised);
+  --color-accent: var(--accent);
+  --color-accent-bright: var(--accent-bright);
+  --color-on-accent: var(--on-accent);
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 5px;
+  --radius-2xl: 6px;
   --font-display: var(--font-display), "Archivo", system-ui, sans-serif;
-  --font-condensed: var(--font-condensed), "Barlow Condensed", "Archivo", sans-serif;
   --font-sans: var(--font-sans), "Inter", system-ui, sans-serif;
-  --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
 }
 
 :root {
   color-scheme: dark;
-  --bg: #0b0a09;
-  --surface: #141210;
-  --surface-raised: #1a1815;
-  --well: #080706;
-  --ink: #f5f1ea;
-  --ink-muted: #9e968c;
-  --ink-dim: #6f685f;
-  --line: rgba(245, 241, 234, 0.09);
-  --line-strong: rgba(245, 241, 234, 0.16);
-  --knob-tick-major: rgba(245, 241, 234, 0.24);
-  --knob-tick-minor: rgba(245, 241, 234, 0.11);
-  --svg-string: rgba(245, 241, 234, 0.14);
-  --svg-idle-fill: rgba(245, 241, 234, 0.03);
-  --svg-idle-stroke: rgba(245, 241, 234, 0.18);
-  --svg-idle-pole: rgba(245, 241, 234, 0.3);
-  --svg-switch-slot: rgba(245, 241, 234, 0.1);
-  --svg-switch-tip: #f5f1ea;
-  --accent: #d92d20;
-  --accent-bright: #ef4444;
-  --accent-deep: #4b1818;
-  --accent-hover: #ef4436;
-  --accent-glow: rgba(217, 45, 32, 0.07);
-  --accent-ring: rgba(239, 68, 68, 0.65);
-  --accent-ring-soft: rgba(217, 45, 32, 0.16);
+  --bg: #000;
+  --surface: #101113;
+  --surface-raised: #1b1d20;
+  --well: #0a0b0c;
+  --ink: #f4f4f2;
+  --ink-soft: #cfd0d1;
+  --ink-muted: #a5a6a8;
+  --ink-dim: #85878a;
+  --line: rgba(255, 255, 255, 0.13);
+  --line-strong: rgba(255, 255, 255, 0.24);
+  --knob-tick-major: rgba(255, 255, 255, 0.3);
+  --knob-tick-minor: rgba(255, 255, 255, 0.14);
+  --svg-string: rgba(255, 255, 255, 0.14);
+  --svg-idle-fill: rgba(255, 255, 255, 0.03);
+  --svg-idle-stroke: rgba(255, 255, 255, 0.2);
+  --svg-idle-pole: rgba(255, 255, 255, 0.32);
+  --svg-switch-slot: rgba(255, 255, 255, 0.1);
+  --svg-switch-tip: #f4f4f2;
   --signal-ok: #22c55e;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  /* Warm Blackface stone/parchment remap for Tailwind slate utilities across all tools */
-  --color-slate-100: #f5f1ea;
-  --color-slate-200: #e5dfd5;
-  --color-slate-300: #c9c2b8;
-  --color-slate-400: #a69e94;
-  --color-slate-500: #877f76;
-  --color-slate-600: #6e675e;
-  --color-slate-700: #3a3530;
-  --color-slate-800: #221f1c;
-  --color-slate-900: #141210;
+  --color-slate-100: #f4f4f2;
+  --color-slate-200: #e2e3e4;
+  --color-slate-300: #cfd0d1;
+  --color-slate-400: #a5a6a8;
+  --color-slate-500: #929497;
+  --color-slate-600: #7a7c80;
+  --color-slate-700: #3a3c40;
+  --color-slate-800: #222427;
+  --color-slate-900: #101113;
 }
 
-/* Per-cassette studio page accent palettes */
-[data-tape="song-to-amp"] {
-  --accent: #dc2626;
-  --accent-bright: #ef4444;
-  --accent-deep: #4b1818;
-  --accent-glow: rgba(220, 38, 38, 0.075);
-  --accent-ring: rgba(239, 68, 68, 0.65);
-  --accent-ring-soft: rgba(220, 38, 38, 0.16);
+/*
+ * Elke pagina heeft één kleur: die van haar album (zie cd/albums.ts). Alle
+ * accenttinten, ook Tailwinds red-schaal in de tools, komen daaruit voort.
+ */
+:root,
+[data-tape] {
+  --album: #e5281c;
+  --on-accent: #fff;
 }
-
 [data-tape="tuner"] {
-  --accent: #059669;
-  --accent-bright: #34d399;
-  --accent-deep: #0b3b2c;
-  --accent-glow: rgba(16, 185, 129, 0.08);
-  --accent-ring: rgba(52, 211, 153, 0.65);
-  --accent-ring-soft: rgba(16, 185, 129, 0.16);
-  --color-red-200: #a7f3d0;
-  --color-red-300: #6ee7b7;
-  --color-red-400: #34d399;
-  --color-red-500: #10b981;
-  --color-red-600: #059669;
-  --color-red-700: #047857;
-  --color-red-800: #065f46;
-  --color-red-900: #064e3b;
-  --color-red-950: #022c22;
+  --album: #12b877;
+  --on-accent: #03150d;
 }
-
 [data-tape="chord-recognizer"] {
-  --accent: #0284c7;
-  --accent-bright: #38bdf8;
-  --accent-deep: #0c2c4a;
-  --accent-glow: rgba(56, 189, 248, 0.08);
-  --accent-ring: rgba(56, 189, 248, 0.65);
-  --accent-ring-soft: rgba(56, 189, 248, 0.16);
-  --color-red-200: #bae6fd;
-  --color-red-300: #7dd3fc;
-  --color-red-400: #38bdf8;
-  --color-red-500: #0ea5e9;
-  --color-red-600: #0284c7;
-  --color-red-700: #0369a1;
-  --color-red-800: #075985;
-  --color-red-900: #0c4a6e;
-  --color-red-950: #082f49;
+  --album: #2f6bff;
 }
-
 [data-tape="fretboard"] {
-  --accent: #d97706;
-  --accent-bright: #fbbf24;
-  --accent-deep: #452809;
-  --accent-glow: rgba(245, 158, 11, 0.08);
-  --accent-ring: rgba(251, 191, 36, 0.65);
-  --accent-ring-soft: rgba(245, 158, 11, 0.16);
-  --color-red-200: #fde68a;
-  --color-red-300: #fcd34d;
-  --color-red-400: #fbbf24;
-  --color-red-500: #f59e0b;
-  --color-red-600: #d97706;
-  --color-red-700: #b45309;
-  --color-red-800: #92400e;
-  --color-red-900: #78350f;
-  --color-red-950: #451a03;
+  --album: #ffab0a;
+  --on-accent: #1a1000;
 }
-
 [data-tape="jam"] {
-  --accent: #d6cec1;
-  --accent-bright: #f4f1ec;
-  --accent-deep: #575047;
-  --accent-glow: rgba(244, 241, 236, 0.06);
-  --accent-ring: rgba(244, 241, 236, 0.55);
-  --accent-ring-soft: rgba(244, 241, 236, 0.14);
-  --color-red-200: #faf8f5;
-  --color-red-300: #f4f1ec;
-  --color-red-400: #e7e1d7;
-  --color-red-500: #d6cec1;
-  --color-red-600: #78716c;
-  --color-red-700: #57534e;
-  --color-red-800: #44403c;
-  --color-red-900: #292524;
-  --color-red-950: #1c1917;
+  --album: #ece7dc;
+  --on-accent: #0c0c0c;
 }
-
 [data-tape="looper"] {
-  --accent: #9333ea;
-  --accent-bright: #c084fc;
-  --accent-deep: #3b0764;
-  --accent-glow: rgba(168, 85, 247, 0.085);
-  --accent-ring: rgba(192, 132, 252, 0.65);
-  --accent-ring-soft: rgba(168, 85, 247, 0.16);
-  --color-red-200: #e9d5ff;
-  --color-red-300: #d8b4fe;
-  --color-red-400: #c084fc;
-  --color-red-500: #a855f7;
-  --color-red-600: #9333ea;
-  --color-red-700: #7e22ce;
-  --color-red-800: #6b21a8;
-  --color-red-900: #581c87;
-  --color-red-950: #3b0764;
+  --album: #8a45ff;
+}
+:root,
+[data-tape],
+[data-tape] main {
+  --tint: var(--album);
+  --toward: white;
+  --accent: var(--album);
+  --accent-bright: color-mix(in oklab, var(--tint) 74%, var(--toward));
+  --accent-deep: color-mix(in oklab, var(--album) 45%, black);
+  --accent-hover: color-mix(in oklab, var(--album) 86%, var(--toward));
+  --accent-ring: color-mix(in srgb, var(--accent-bright) 75%, transparent);
+  --accent-ring-soft: color-mix(in srgb, var(--album) 24%, transparent);
+  --color-red-200: color-mix(in oklab, var(--tint) 45%, var(--toward));
+  --color-red-300: color-mix(in oklab, var(--tint) 60%, var(--toward));
+  --color-red-400: var(--accent-bright);
+  --color-red-500: var(--album);
+  --color-red-600: var(--album);
+  --color-red-700: var(--accent-hover);
+  --color-red-800: var(--album);
+  --color-red-900: var(--album);
+}
+html.light,
+html.light [data-tape],
+html.light [data-tape] main {
+  --toward: black;
+  --accent-bright: color-mix(in oklab, var(--tint) 62%, var(--toward));
+}
+/* Crème op grijs leest niet: daar worden de knoppen zwart, de kop blijft crème */
+html.light [data-tape="jam"] {
+  --tint: #55585c;
+}
+html.light [data-tape="jam"] main {
+  --album: #17181a;
+  --on-accent: #fff;
+  --tint: #3a3d41;
 }
 
 html,
@@ -158,33 +126,19 @@ body {
   caret-color: var(--accent-bright);
 }
 
-/* Subtle tactile amp-tolex backdrop tinted by the active cassette */
 .jt-studio-chassis {
+  overflow-x: clip;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(
-      900px 420px at 50% -8%,
-      var(--accent-glow),
-      transparent 70%
-    );
 }
 
-/* Anodized aluminum / brushed faceplate panel */
 .jt-panel {
-  background: linear-gradient(180deg, #171512 0%, #12100e 100%);
+  background: var(--surface);
   border: 1px solid var(--line);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 248, 238, 0.055),
-    0 12px 32px -18px rgba(0, 0, 0, 0.85);
 }
 
-/* Recessed OLED / hardware bay */
 .jt-well {
-  background: linear-gradient(180deg, #070605 0%, #0b0a09 100%);
-  border: 1px solid rgba(245, 241, 234, 0.075);
-  box-shadow:
-    inset 0 2px 10px rgba(0, 0, 0, 0.72),
-    0 1px 0 rgba(255, 248, 238, 0.04);
+  background: var(--well);
+  border: 1px solid var(--line);
 }
 
 /* Machined studio input */
@@ -192,7 +146,6 @@ body {
   background-color: var(--well);
   border: 1px solid var(--line);
   color: var(--ink);
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.55);
   transition:
     border-color 150ms var(--ease-out),
     background-color 150ms var(--ease-out),
@@ -209,9 +162,7 @@ body {
 
 .jt-input:focus {
   border-color: var(--accent-ring);
-  box-shadow:
-    inset 0 1px 4px rgba(0, 0, 0, 0.55),
-    0 0 0 3px var(--accent-ring-soft);
+  box-shadow: 0 0 0 3px var(--accent-ring-soft);
   outline: none;
 }
 
@@ -229,16 +180,13 @@ body {
   transform: scale(0.97);
 }
 
-/* Primary matte studio hardware action button */
 .jt-btn-primary {
-  background-color: #b91c1c;
-  border: 1px solid #991b1b;
-  color: #fffaf5;
+  background-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .jt-btn-primary:hover:not(:disabled) {
-  background-color: #991b1b;
-  border-color: #7f1d1d;
+  background-color: var(--accent-hover);
 }
 
 ::selection {
@@ -277,37 +225,6 @@ input[type="range"] {
   outline-offset: 2px;
 }
 
-@keyframes jt-reel-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-reel-spin {
-  animation: jt-reel-spin 4.2s linear infinite;
-}
-
-@keyframes jt-tape-sweep {
-  0% {
-    transform: scaleX(0);
-    transform-origin: left;
-    opacity: 1;
-  }
-  55% {
-    transform: scaleX(1);
-    transform-origin: left;
-    opacity: 1;
-  }
-  100% {
-    transform: scaleX(0);
-    transform-origin: right;
-    opacity: 0;
-  }
-}
-
 @keyframes jt-page-enter {
   from {
     opacity: 0;
@@ -319,17 +236,11 @@ input[type="range"] {
   }
 }
 
-.animate-tape-sweep {
-  animation: jt-tape-sweep 380ms var(--ease-out) forwards;
-}
-
 .animate-page-enter {
   animation: jt-page-enter 260ms var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-reel-spin,
-  .animate-tape-sweep,
   .animate-page-enter {
     animation: none !important;
   }
@@ -349,383 +260,58 @@ html.light .jt-logo-light {
 }
 
 /* =========================================================================
-   WARM SANDY STUDIO LIGHT MODE (Vintage Fender Tweed / Desert Sand)
+   LICHT THEMA: koel grijs, zoals de achterkant van een CD
    ========================================================================= */
 html.light {
   color-scheme: light;
-  --bg: #e8dfce;
-  --surface: #dfd4c0;
-  --surface-raised: #f0e8da;
-  --well: #d6cab4;
-  --ink: #1a1612;
-  --ink-muted: #4e463c;
-  --ink-dim: #6c6358;
-  --line: rgba(26, 22, 18, 0.14);
-  --line-strong: rgba(26, 22, 18, 0.24);
-  --knob-tick-major: rgba(26, 22, 18, 0.32);
-  --knob-tick-minor: rgba(26, 22, 18, 0.16);
-  --svg-string: rgba(26, 22, 18, 0.2);
-  --svg-idle-fill: rgba(26, 22, 18, 0.05);
-  --svg-idle-stroke: rgba(26, 22, 18, 0.28);
-  --svg-idle-pole: rgba(26, 22, 18, 0.38);
-  --svg-switch-slot: rgba(26, 22, 18, 0.14);
-  --svg-switch-tip: #1a1612;
-  --color-slate-100: #1a1612;
-  --color-slate-200: #2a241e;
-  --color-slate-300: #3d362e;
-  --color-slate-400: #4e463c;
-  --color-slate-500: #635a4f;
-  --color-slate-600: #7a7064;
-  --color-slate-700: #bfb39f;
-  --color-slate-800: #d1c6b2;
-  --color-slate-900: #dfd4c0;
-  --color-red-200: #7f1d1d;
-  --color-red-300: #991b1b;
-  --color-red-400: #b91c1c;
+  --bg: #cfd2d4;
+  --surface: #dcdee0;
+  --surface-raised: #eef0f1;
+  --well: #c1c5c8;
+  --ink: #0a0b0c;
+  --ink-soft: #26292c;
+  --ink-muted: #3f4347;
+  --ink-dim: #50555a;
+  --line: rgba(0, 0, 0, 0.18);
+  --line-strong: rgba(0, 0, 0, 0.32);
+  --knob-tick-major: rgba(0, 0, 0, 0.36);
+  --knob-tick-minor: rgba(0, 0, 0, 0.18);
+  --svg-string: rgba(0, 0, 0, 0.2);
+  --svg-idle-fill: rgba(0, 0, 0, 0.05);
+  --svg-idle-stroke: rgba(0, 0, 0, 0.3);
+  --svg-idle-pole: rgba(0, 0, 0, 0.4);
+  --svg-switch-slot: rgba(0, 0, 0, 0.14);
+  --svg-switch-tip: #0a0b0c;
+  --color-slate-100: #0a0b0c;
+  --color-slate-200: #1b1e20;
+  --color-slate-300: #26292c;
+  --color-slate-400: #3f4347;
+  --color-slate-500: #4b5054;
+  --color-slate-600: #595e63;
+  --color-slate-700: #9ba1a6;
+  --color-slate-800: #b9bec2;
+  --color-slate-900: #dcdee0;
 }
 
-html.light [data-tape="tuner"] {
-  --accent-bright: #047857;
-  --color-red-200: #064e3b;
-  --color-red-300: #065f46;
-  --color-red-400: #047857;
-}
-
-html.light [data-tape="chord-recognizer"] {
-  --accent-bright: #0369a1;
-  --color-red-200: #0c4a6e;
-  --color-red-300: #075985;
-  --color-red-400: #0369a1;
-}
-
-html.light [data-tape="fretboard"] {
-  --accent-bright: #b45309;
-  --color-red-200: #78350f;
-  --color-red-300: #92400e;
-  --color-red-400: #b45309;
-}
-
-html.light [data-tape="jam"] {
-  --accent: #575047;
-  --accent-bright: #29241e;
-  --accent-deep: #9e9486;
-  --accent-glow: rgba(41, 36, 30, 0.06);
-  --accent-ring: rgba(41, 36, 30, 0.45);
-  --accent-ring-soft: rgba(41, 36, 30, 0.12);
-  --color-red-200: #1a1612;
-  --color-red-300: #29241e;
-  --color-red-400: #3d362e;
-  --color-red-500: #575047;
-}
-
-html.light [data-tape="looper"] {
-  --accent: #7e22ce;
-  --accent-bright: #6b21a8;
-  --accent-deep: #c084fc;
-  --color-red-200: #3b0764;
-  --color-red-300: #581c87;
-  --color-red-400: #7e22ce;
-}
-
-html.light body,
-html.light .jt-studio-chassis,
-html.light .jt-home-shell {
-  background-color: var(--bg) !important;
-  color: var(--ink) !important;
-}
-
-html.light .jt-panel {
-  background: linear-gradient(180deg, #f0e8da 0%, #e4dac7 100%);
-  border-color: var(--line);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 250, 240, 0.7),
-    0 10px 26px -18px rgba(26, 22, 18, 0.28);
-}
-
-html.light .jt-well {
-  background: #dbd0bc;
-  border-color: var(--line);
-  box-shadow: inset 0 1px 4px rgba(26, 22, 18, 0.1);
-}
-
+html.light main :is(select, option, input[type="text"], input[type="password"]),
 html.light .jt-input {
-  background-color: #f4eee2;
-  border-color: rgba(26, 22, 18, 0.18);
-  color: #1a1612;
-  box-shadow: inset 0 1px 2px rgba(26, 22, 18, 0.06);
-}
-
-/* Studio headers, navbars & tool surfaces in Sandy Light Mode */
-html.light header {
-  background-color: rgba(232, 223, 206, 0.92) !important;
-  border-color: rgba(26, 22, 18, 0.12) !important;
-}
-
-html.light footer {
-  background-color: #dfd4c0 !important;
-  border-color: rgba(26, 22, 18, 0.12) !important;
-}
-
-html.light main select,
-html.light main input[type="text"],
-html.light main input[type="password"] {
-  background-color: #f4eee2;
-  color: #1a1612;
-  border-color: rgba(26, 22, 18, 0.18);
+  background-color: #eef0f1;
+  color: var(--ink);
 }
 html.light main input.jt-inline-input {
-  background-color: transparent !important;
-  border-color: transparent !important;
+  background-color: transparent;
 }
 
-html.light main option {
-  background-color: #f4eee2;
-  color: #1a1612;
+/* De tools schrijven lijnen en vlakken als wit met dekking; hier worden die zwart */
+html.light main [class*="border-white/"] {
+  border-color: var(--line);
 }
-
-/* Warm sandy Home Hero photo treatment */
-html.light .jt-hero-photo {
-  filter: brightness(1.38) contrast(1.04) saturate(1.08);
-  opacity: 0.72 !important;
+html.light main [class*="divide-white/"] > :not(:last-child) {
+  border-color: var(--line);
 }
-
-html.light .jt-hero-vignette-v {
-  background: linear-gradient(
-    to top,
-    #e8dfce 0%,
-    rgba(232, 223, 206, 0.35) 55%,
-    rgba(232, 223, 206, 0.78) 100%
-  ) !important;
+html.light main :is(.bg-white\/\[0\.06\], .bg-white\/\[0\.07\], .bg-white\/\[0\.08\]) {
+  background-color: rgba(0, 0, 0, 0.12);
 }
-
-html.light .jt-hero-vignette-h {
-  background: linear-gradient(
-    to right,
-    rgba(232, 223, 206, 0.94) 0%,
-    rgba(232, 223, 206, 0.35) 48%,
-    rgba(232, 223, 206, 0.65) 100%
-  ) !important;
-}
-
-/* Warm brushed sand Tape Rack housing */
-html.light .jt-rack-housing {
-  background-color: rgba(214, 202, 180, 0.85) !important;
-  border-color: rgba(26, 22, 18, 0.15) !important;
-  box-shadow: 0 24px 60px -24px rgba(26, 22, 18, 0.35) !important;
-}
-
-/* Spinning reels in Light Mode (visible dark spokes on sand) */
-html.light .jt-reel-ring {
-  background-color: #dfd4c0 !important;
-  border-color: rgba(26, 22, 18, 0.55) !important;
-}
-html.light .jt-reel-spoke {
-  background-color: rgba(26, 22, 18, 0.5) !important;
-}
-html.light .jt-reel-hub {
-  background-color: #e8dfce !important;
-  border-color: rgba(26, 22, 18, 0.55) !important;
-}
-
-/* Flying full-width vintage cassette in Light Mode */
-html.light .jt-flying-cassette {
-  background-color: #dfd4c0 !important;
-  border-color: rgba(26, 22, 18, 0.22) !important;
-  color: #1a1612 !important;
-}
-
-/* Home Tape Rack -> Deck insert overlay in Sandy Light Mode */
-html.light .jt-deck-overlay-veil {
-  background-color: rgba(232, 223, 206, 0.72) !important;
-}
-html.light .jt-deck-bezel {
-  background: linear-gradient(180deg, #ede4d3 0%, #dfd4c0 55%, #d6cab4 100%) !important;
-  border-color: rgba(26, 22, 18, 0.18) !important;
-  box-shadow: 0 -16px 50px rgba(26, 22, 18, 0.22) !important;
-}
-html.light .jt-deck-slot-mouth {
-  background-color: #1a1612 !important;
-  border-color: rgba(26, 22, 18, 0.28) !important;
-}
-html.light .jt-deck-skirt {
-  background-color: #d6cab4 !important;
-}
-
-html.light .text-\[\#f5f1ea\] {
-  color: #1a1612;
-}
-
-html.light .text-\[\#989087\],
-html.light .text-\[\#9e968c\] {
-  color: #4e463c;
-}
-
-html.light .text-\[\#c9c2b8\] {
-  color: #2a241e;
-}
-
-html.light .text-\[\#b8b0a6\] {
-  color: #4e463c;
-}
-
-html.light .text-\[\#fecaca\] {
-  color: #991b1b;
-}
-
-html.light .bg-\[\#1d1a16\] {
-  background-color: #f4eee2;
-  color: #1a1612;
-  box-shadow: 0 1px 3px rgba(26, 22, 18, 0.12);
-}
-
-html.light .bg-\[\#080706\] {
-  background-color: #d6cab4;
-  color: #1a1612;
-}
-
-html.light .jt-hero-title {
-  filter: none;
-}
-
-html.light .jt-hero-sub {
-  filter: none;
-}
-
-html.light .jt-hero-subtitle-accent {
-  color: #1a1612 !important;
-}
-
-html.light .jt-hero-tape-btn {
-  background-color: rgba(244, 238, 226, 0.85) !important;
-  border-color: rgba(26, 22, 18, 0.22) !important;
-  color: #1a1612 !important;
-}
-html.light .jt-hero-tape-btn:hover {
-  background-color: #f4eee2 !important;
-  border-color: rgba(185, 28, 28, 0.55) !important;
-  color: #991b1b !important;
-}
-
-html.light .jt-stack-arrow {
-  background-color: rgba(244, 238, 226, 0.8) !important;
-  border-color: rgba(26, 22, 18, 0.2) !important;
-  color: #1a1612 !important;
-}
-html.light .jt-stack-arrow:hover {
-  background-color: #f4eee2 !important;
-  border-color: rgba(26, 22, 18, 0.4) !important;
-}
-html.light .jt-stack-pills {
-  background-color: rgba(244, 238, 226, 0.84) !important;
-  border-color: rgba(26, 22, 18, 0.18) !important;
-}
-html.light .jt-stack-pills button:not([style]) {
-  color: #4e463c !important;
-}
-html.light .jt-stack-pills button:not([style]):hover {
-  color: #1a1612 !important;
-}
-
-html.light .border-\[\#f5f1ea\]\/\[0\.08\],
-html.light .border-\[\#f5f1ea\]\/\[0\.09\],
-html.light .border-\[\#f5f1ea\]\/10,
-html.light .border-\[\#f5f1ea\]\/12,
-html.light .border-\[\#f5f1ea\]\/14,
-html.light .border-white\/\[0\.08\],
-html.light .border-white\/\[0\.09\],
-html.light .border-white\/\[0\.06\],
-html.light .border-white\/\[0\.07\] {
-  border-color: rgba(26, 22, 18, 0.14);
-}
-
-html.light .divide-\[\#f5f1ea\]\/\[0\.08\] > :not(:last-child),
-html.light .divide-white\/\[0\.08\] > :not(:last-child),
-html.light .divide-white\/\[0\.06\] > :not(:last-child),
-html.light .divide-white\/\[0\.07\] > :not(:last-child) {
-  border-color: rgba(26, 22, 18, 0.12);
-}
-
-/* Keep primary action buttons crisp in Light Mode */
-html.light .bg-red-800,
-html.light .bg-red-700,
-html.light .bg-red-600,
-html.light .jt-btn-primary {
-  color: #ffffff;
-}
-
-html.light main h1.text-white,
-html.light main h2.text-white,
-html.light main h3.text-white,
-html.light .jt-home-shell h1.text-\[\#f5f1ea\],
-html.light .jt-home-shell h2.text-white,
-html.light main .text-white:not(button):not(.bg-red-800):not(.bg-red-700):not(.bg-red-600) {
-  color: #1a1612;
-}
-
-/* Vintage warm beige/sand physical cassette shells in Light Mode (not black, not stark white) */
-html.light .jt-cassette-shell {
-  background: linear-gradient(180deg, #ede4d3 0%, #e1d6c1 100%) !important;
-  border-color: rgba(26, 22, 18, 0.2) !important;
-  box-shadow: 0 14px 32px -10px rgba(26, 22, 18, 0.28) !important;
-}
-html.light .jt-cassette-shell .jt-cassette-window {
-  background-color: #d3c6ae !important;
-  border-color: rgba(26, 22, 18, 0.14) !important;
-}
-html.light .jt-cassette-shell .jt-cassette-ruler {
-  border-color: rgba(26, 22, 18, 0.14) !important;
-  color: #574e43 !important;
-}
-html.light .jt-cassette-shell .jt-cassette-foot {
-  background-color: #d7cab4 !important;
-  border-color: rgba(26, 22, 18, 0.16) !important;
-}
-html.light .jt-cassette-shell .jt-cassette-pin {
-  background-color: #9e9280 !important;
-}
-html.light .jt-cassette-shell .jt-cassette-reel {
-  background-color: #e8dfce !important;
-  border-color: rgba(26, 22, 18, 0.45) !important;
-}
-html.light .jt-cassette-shell .jt-cassette-reel-tooth {
-  background-color: rgba(26, 22, 18, 0.65) !important;
-}
-html.light .jt-cassette-shell .jt-cassette-reel-hub {
-  background-color: #d3c6ae !important;
-  border-color: rgba(26, 22, 18, 0.45) !important;
-}
-html.light .jt-cassette-shell .text-white {
-  color: #ffffff !important;
-}
-html.light .jt-cassette-shell .text-slate-400 {
-  color: #4e463c !important;
-}
-html.light .jt-cassette-shell .text-slate-500 {
-  color: #5c5347 !important;
-}
-
-/* Brighter, rich sunlit vintage cassette stickers in Light Mode (matching Tone Match's red vibrance) */
-html.light .jt-tape-sticker[data-sticker="tuner"] {
-  background: linear-gradient(90deg, #059669 0%, #047857 100%) !important;
-}
-html.light .jt-tape-sticker[data-sticker="chord-recognizer"] {
-  background: linear-gradient(90deg, #0284c7 0%, #0369a1 100%) !important;
-}
-html.light .jt-tape-sticker[data-sticker="fretboard"] {
-  background: linear-gradient(90deg, #d97706 0%, #b45309 100%) !important;
-}
-html.light .jt-tape-sticker[data-sticker="looper"] {
-  background: linear-gradient(90deg, #7e22ce 0%, #6b21a8 100%) !important;
-}
-html.light .jt-tape-sticker[data-sticker="tuner"] *,
-html.light .jt-tape-sticker[data-sticker="chord-recognizer"] *,
-html.light .jt-tape-sticker[data-sticker="fretboard"] *,
-html.light .jt-tape-sticker[data-sticker="looper"] * {
-  color: #ffffff !important;
-}
-html.light .jt-tape-sticker[data-sticker="tuner"] .font-mono,
-html.light .jt-tape-sticker[data-sticker="chord-recognizer"] .font-mono,
-html.light .jt-tape-sticker[data-sticker="fretboard"] .font-mono,
-html.light .jt-tape-sticker[data-sticker="looper"] .font-mono {
-  color: rgba(255, 255, 255, 0.85) !important;
+html.light main .text-white {
+  color: var(--ink);
 }

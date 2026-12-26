@@ -41,7 +41,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
       title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-      className="jt-btn-press ml-2 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[#f5f1ea]/14 bg-transparent text-[#989087] transition-colors hover:border-[#f5f1ea]/30 hover:text-[#f5f1ea]"
+      className="jt-btn-press ml-2 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-ink/14 bg-transparent text-ink-muted transition-colors hover:border-ink/30 hover:text-ink"
     >
       {theme === "dark" ? (
         <Sun className="h-4 w-4" />

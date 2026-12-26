@@ -50,17 +50,17 @@ export function LockScreen({ onUnlocked }: LockScreenProps) {
           <div className="jt-well flex h-16 w-16 items-center justify-center rounded-xl p-2">
             <BrandLogo className="h-12 w-12" frameless />
           </div>
-          <h1 className="font-display mt-5 text-2xl font-bold tracking-[0.08em] text-[#f5f1ea] uppercase">
-            J<span className="text-[#d92d20]">-</span>Tone
+          <h1 className="font-display mt-5 text-2xl font-bold text-ink">
+            J<span className="text-accent">-</span>Tone
           </h1>
-          <p className="mt-1.5 text-xs text-[#9e968c]">
+          <p className="mt-1.5 text-xs text-ink-muted">
             Enter your studio access code to unlock
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div className="relative">
-            <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6f685f]" />
+            <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-dim" />
             <input
               type="password"
               value={code}

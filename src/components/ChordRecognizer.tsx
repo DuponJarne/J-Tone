@@ -1,5 +1,7 @@
 "use client";
 
+import { ChordRing } from "@/components/cd/ChordRing";
+import { Strobe } from "@/components/cd/Strobe";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
@@ -367,7 +369,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
   const isInTune = pitch !== null && Math.abs(pitch.cents) <= 4;
 
   const tuningStatus = !pitch
-    ? "Pluck a single string..."
+    ? "The disc stands still when you're in tune"
     : isInTune
       ? "In tune"
       : pitch.cents < 0
@@ -394,7 +396,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                   <AudioWaveform className="h-4 w-4 text-red-400" />
                   Pitch Meter
                 </span>
-                <span className="font-mono tabular-nums">A4 = 440 Hz</span>
+                <span className="tabular-nums">A4 = 440 Hz</span>
               </div>
 
               <button
@@ -403,7 +405,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                 className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.98] ${
                   isListening
                     ? "border border-white/[0.15] bg-white/[0.06] text-white hover:bg-white/[0.1]"
-                    : "bg-red-800 text-white hover:bg-red-700"
+                    : "bg-red-800 text-on-accent hover:bg-red-700"
                 }`}
               >
                 {isListening ? (
@@ -420,30 +422,19 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
               </button>
             </div>
 
-            {/* Large note + frequency */}
-            <div className="my-6 text-center">
-              <div
-                className={`font-mono text-8xl font-bold tracking-tight tabular-nums transition-colors duration-150 sm:text-9xl ${
-                  isInTune
-                    ? "text-emerald-400"
-                    : pitch
-                      ? "text-white"
-                      : "text-slate-700"
-                }`}
-              >
-                {pitch ? (
-                  <>
-                    {pitch.note}
-                    <span className="text-4xl text-slate-500 sm:text-5xl">
-                      {pitch.octave}
-                    </span>
-                  </>
-                ) : (
-                  "--"
-                )}
-              </div>
+            <Strobe cents={pitch ? pitch.cents : null} tuned={isInTune}>
+              {pitch ? (
+                <span>
+                  {pitch.note}
+                  <small>{pitch.octave}</small>
+                </span>
+              ) : (
+                <em>Play one note</em>
+              )}
+            </Strobe>
 
-              <div className="mt-4 flex items-center justify-center gap-4 font-mono text-sm tabular-nums">
+            <div className="mb-6 text-center">
+              <div className="mt-4 flex items-center justify-center gap-4 tabular-nums text-sm">
                 <span className="text-slate-300">
                   {pitch ? `${pitch.frequency.toFixed(1)} Hz` : "0.0 Hz"}
                 </span>
@@ -484,7 +475,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                   />
                 )}
               </div>
-              <div className="mt-2.5 flex justify-between font-mono text-[11px] text-slate-500 tabular-nums">
+              <div className="mt-2.5 flex justify-between tabular-nums text-xs text-slate-500">
                 <span>-50c Flat</span>
                 <span>0c In tune</span>
                 <span>+50c Sharp</span>
@@ -525,10 +516,10 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                           : "border-white/[0.08] bg-white/[0.02] text-slate-300 hover:border-white/[0.18]"
                     }`}
                   >
-                    <span className="font-mono text-base font-bold">
+                    <span className="tabular-nums text-base font-bold">
                       {str.label}
                     </span>
-                    <span className="font-mono text-xs text-slate-500 tabular-nums">
+                    <span className="tabular-nums text-xs text-slate-500">
                       {str.frequency.toFixed(1)} Hz
                     </span>
                   </button>
@@ -548,7 +539,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                   Detected Chord
                 </span>
                 {chord && (
-                  <span className="font-mono text-red-400 tabular-nums">
+                  <span className="tabular-nums text-red-400">
                     {chord.confidence}% match
                   </span>
                 )}
@@ -560,7 +551,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                 className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.98] ${
                   isListening
                     ? "border border-white/[0.15] bg-white/[0.06] text-white hover:bg-white/[0.1]"
-                    : "bg-red-800 text-white hover:bg-red-700"
+                    : "bg-red-800 text-on-accent hover:bg-red-700"
                 }`}
               >
                 {isListening ? (
@@ -577,14 +568,13 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
               </button>
             </div>
 
-            <div className="my-6 text-center">
-              <div
-                className={`text-8xl font-bold tracking-tight transition-colors duration-150 sm:text-9xl ${
-                  chord ? "text-white" : "text-slate-700"
-                }`}
-              >
-                {chord ? chord.name : "--"}
-              </div>
+            <ChordRing
+              notes={NOTE_NAMES}
+              energy={chroma}
+              active={chord?.notes ?? []}
+              name={chord?.name ?? null}
+            />
+            <div className="mb-2 text-center">
               <p className="mt-3 text-sm text-slate-400">
                 {chord ? (
                   <>
@@ -592,55 +582,16 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                       {chord.quality}
                     </span>
                     <span className="mx-2 text-slate-700">·</span>
-                    <span className="font-mono text-slate-400">
+                    <span className="tabular-nums text-slate-400">
                       {chord.notes.join(" · ")}
                     </span>
                   </>
                 ) : (
-                  "Strum a full chord on your guitar..."
+                  "Louder notes reach further out"
                 )}
               </p>
             </div>
 
-            {/* Wide 12-note Chroma bars */}
-            <div className="border-t border-white/[0.08] pt-6">
-              <div className="mb-3 text-xs font-medium text-slate-400">
-                Chroma spectrum
-              </div>
-              <div className="grid grid-cols-12 items-end gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4 sm:p-5">
-                {NOTE_NAMES.map((note, idx) => {
-                  const energy = chroma[idx] || 0;
-                  const isChordNote = chord?.notes.includes(note) ?? false;
-                  const heightPct = Math.max(8, Math.round(energy * 100));
-                  return (
-                    <div
-                      key={note}
-                      className="flex flex-col items-center gap-1.5"
-                    >
-                      <div className="flex h-24 w-full items-end rounded-t border border-[#f5f1ea]/[0.07] bg-[#f5f1ea]/[0.03] p-[2px]">
-                        <div
-                          className={`w-full rounded-t-sm transition-[height] duration-75 ${
-                            isChordNote
-                              ? "bg-red-600"
-                              : energy > 0.35
-                                ? "bg-red-500/45"
-                                : "bg-[#f5f1ea]/[0.14]"
-                          }`}
-                          style={{ height: `${heightPct}%` }}
-                        />
-                      </div>
-                      <span
-                        className={`font-mono text-xs font-semibold ${
-                          isChordNote ? "text-white" : "text-slate-500"
-                        }`}
-                      >
-                        {note}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
           </div>
 
           {/* Right (4 cols): Recently Played Chords Log */}
@@ -677,13 +628,13 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                     className="flex items-center justify-between py-2.5"
                   >
                     <span
-                      className={`font-mono text-base font-bold ${
+                      className={`tabular-nums text-base font-bold ${
                         idx === 0 ? "text-red-400" : "text-slate-300"
                       }`}
                     >
                       {item}
                     </span>
-                    <span className="font-mono text-[11px] text-slate-600">
+                    <span className="tabular-nums text-xs text-slate-600">
                       {idx === 0 ? "Latest" : `#${idx + 1}`}
                     </span>
                   </div>
@@ -710,7 +661,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                 value={selectedDeviceId}
                 disabled={isListening}
                 onChange={(e) => setSelectedDeviceId(e.target.value)}
-                className="w-full rounded-lg border border-white/[0.09] bg-[#0b0a09] px-3.5 py-2 text-sm text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none disabled:opacity-55"
+                className="w-full rounded-lg border border-white/[0.09] bg-ground px-3.5 py-2 text-sm text-white transition-[border-color] duration-150 focus:border-red-500/70 focus:outline-none disabled:opacity-55"
               >
                 <option value="default">Default audio input</option>
                 {devices.map((device) => (
@@ -737,7 +688,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                 <Activity className="h-3.5 w-3.5 text-red-400" />
                 Input signal
               </span>
-              <span className="font-mono text-slate-400 tabular-nums">
+              <span className="tabular-nums text-slate-400">
                 {isListening ? `${inputLevel}%` : "Off"}
               </span>
             </div>

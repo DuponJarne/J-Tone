@@ -25,7 +25,8 @@ interface CheatSheetProps {
   isRefining: boolean;
   onKnobChange: (key: keyof AmpKnobs, value: number) => void;
   onNotesChange: (notes: string) => void;
-  onSave: () => void;
+  /** Geeft terug of het gelukt is. */
+  onSave: () => Promise<boolean>;
   onToggleFavorite: () => void;
   onRefineWithAi: (feedback: string) => Promise<void>;
 }
@@ -99,7 +100,7 @@ function StratPickupDiagram({
             textAnchor="middle"
             fill={neckActive ? "#dc2626" : "var(--ink-dim)"}
             fontSize="9"
-            fontFamily="var(--font-mono)"
+            fontFamily="var(--tabular-nums)"
             fontWeight="600"
           >
             NECK
@@ -133,7 +134,7 @@ function StratPickupDiagram({
             textAnchor="middle"
             fill={middleActive ? "#dc2626" : "var(--ink-dim)"}
             fontSize="9"
-            fontFamily="var(--font-mono)"
+            fontFamily="var(--tabular-nums)"
             fontWeight="600"
           >
             MIDDLE
@@ -187,7 +188,7 @@ function StratPickupDiagram({
               textAnchor="middle"
               fill={bridgeActive ? "#dc2626" : "var(--ink-dim)"}
               fontSize="9"
-              fontFamily="var(--font-mono)"
+              fontFamily="var(--tabular-nums)"
               fontWeight="600"
             >
               BRIDGE (HB)
@@ -222,7 +223,7 @@ function StratPickupDiagram({
               textAnchor="middle"
               fill={bridgeActive ? "#dc2626" : "var(--ink-dim)"}
               fontSize="9"
-              fontFamily="var(--font-mono)"
+              fontFamily="var(--tabular-nums)"
               fontWeight="600"
             >
               BRIDGE
@@ -248,7 +249,7 @@ function StratPickupDiagram({
             textAnchor="middle"
             fill="var(--ink-dim)"
             fontSize="9"
-            fontFamily="var(--font-mono)"
+            fontFamily="var(--tabular-nums)"
             fontWeight="600"
           >
             5-WAY SWITCH
@@ -282,7 +283,7 @@ function StratPickupDiagram({
                   textAnchor="middle"
                   fill={isSel ? "var(--ink)" : "var(--ink-dim)"}
                   fontSize="10"
-                  fontFamily="var(--font-mono)"
+                  fontFamily="var(--tabular-nums)"
                   fontWeight={isSel ? "700" : "500"}
                 >
                   {pos}
@@ -308,7 +309,7 @@ function StratPickupDiagram({
             textAnchor="middle"
             fill="#dc2626"
             fontSize="9"
-            fontFamily="var(--font-mono)"
+            fontFamily="var(--tabular-nums)"
             fontWeight="700"
           >
             POS {switchIndex}
@@ -369,8 +370,8 @@ export function CheatSheet({
     };
   }, [tone.amp_model, tone.song, tone.artist]);
 
-  const handleSaveClick = () => {
-    onSave();
+  const handleSaveClick = async () => {
+    if (!(await onSave())) return;
     setJustSaved(true);
     setTimeout(() => setJustSaved(false), 2200);
   };
@@ -391,10 +392,10 @@ export function CheatSheet({
   ];
 
   return (
-    <div ref={containerRef} className="divide-y divide-[#f5f1ea]/[0.08] border-t border-[#f5f1ea]/[0.08]">
+    <div ref={containerRef} className="divide-y divide-ink/[0.08] border-t border-ink/[0.08]">
       {tone.warning && (
-        <div className="flex items-start gap-3 py-4 text-sm text-[#fecaca]">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#ef4444]" />
+        <div className="flex items-start gap-3 py-4 text-sm text-accent-bright">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-accent-bright" />
           <span>{tone.warning}</span>
         </div>
       )}
@@ -403,14 +404,14 @@ export function CheatSheet({
       <section className="flex flex-col gap-5 py-8 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#d92d20] shadow-[0_0_8px_rgba(217,45,32,0.85)]" />
-            <span className="font-mono text-[11px] font-semibold tracking-[0.18em] text-[#ef4444] uppercase">
+            <span className="h-2 w-2 rounded-full bg-accent shadow-[0_0_8px_rgba(217,45,32,0.85)]" />
+            <span className="tabular-nums text-xs font-semibold text-accent-bright">
               LT25 Amp Model
             </span>
           </div>
           <h2
             aria-label={tone.amp_model}
-            className="font-display mt-1.5 flex flex-wrap overflow-hidden text-4xl font-black tracking-[-0.03em] text-[#f5f1ea] sm:text-5xl"
+            className="font-display mt-1.5 flex flex-wrap overflow-hidden text-4xl font-black tracking-[-0.03em] text-ink sm:text-5xl"
           >
             {tone.amp_model.split("").map((ch, idx) => (
               <span
@@ -423,9 +424,9 @@ export function CheatSheet({
             ))}
           </h2>
 
-          <p className="jt-sheet-reveal mt-2 text-sm text-[#9e968c]">
-            <span className="font-semibold text-[#f5f1ea]">{tone.song}</span>
-            <span className="mx-2 text-[#6f685f]">/</span>
+          <p className="jt-sheet-reveal mt-2 text-sm text-ink-muted">
+            <span className="font-semibold text-ink">{tone.song}</span>
+            <span className="mx-2 text-ink-dim">/</span>
             <span>{tone.artist}</span>
           </p>
         </div>
@@ -438,12 +439,12 @@ export function CheatSheet({
           }
           className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 self-start rounded-lg border px-4 py-2 text-xs font-semibold sm:self-auto ${
             isFavorited
-              ? "border-[#d92d20]/55 bg-[#d92d20]/15 text-[#fecaca] hover:bg-[#d92d20]/25"
-              : "border-[#f5f1ea]/12 bg-transparent text-[#9e968c] hover:border-[#f5f1ea]/25 hover:text-[#f5f1ea]"
+              ? "border-accent/55 bg-accent/15 text-accent-bright hover:bg-accent/25"
+              : "border-ink/12 bg-transparent text-ink-muted hover:border-ink/25 hover:text-ink"
           }`}
         >
           <Heart
-            className={`h-3.5 w-3.5 ${isFavorited ? "fill-[#d92d20] text-[#d92d20]" : ""}`}
+            className={`h-3.5 w-3.5 ${isFavorited ? "fill-accent text-accent" : ""}`}
           />
           <span>{isFavorited ? "Favorited" : "Favorite"}</span>
         </button>
@@ -455,10 +456,10 @@ export function CheatSheet({
       {/* 2. Physical Rotary Amp Knobs — straight on the open canvas */}
       <section className="jt-sheet-reveal py-8">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-display text-base font-bold tracking-tight text-[#f5f1ea]">
+          <h3 className="font-display text-base font-bold tracking-tight text-ink">
             Amp Controls
           </h3>
-          <span className="font-mono text-[11px] text-[#6f685f]">
+          <span className="tabular-nums text-xs text-ink-dim">
             Drag knobs vertically or use arrow keys
           </span>
         </div>
@@ -497,15 +498,15 @@ export function CheatSheet({
       {/* 3. Open Signal Chain (STOMP → MOD → DELAY → REVERB) */}
       <section className="jt-sheet-reveal py-8">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-display text-base font-bold tracking-tight text-[#f5f1ea]">
+          <h3 className="font-display text-base font-bold tracking-tight text-ink">
             Signal Chain
           </h3>
-          <span className="font-mono text-[11px] text-[#6f685f]">
+          <span className="tabular-nums text-xs text-ink-dim">
             IN → STOMP → MOD → AMP → DELAY → REVERB
           </span>
         </div>
 
-        <div className="grid grid-cols-1 divide-y divide-[#f5f1ea]/[0.08] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+        <div className="grid grid-cols-1 divide-y divide-ink/[0.08] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
           {effectSlots.map(({ slot, data }, idx) => {
             const isOff = ["geen", "none", "off", "-", ""].includes(
               data.effect.trim().toLowerCase()
@@ -522,29 +523,29 @@ export function CheatSheet({
                     <span
                       className={`h-2 w-2 rounded-full ${
                         isOff
-                          ? "bg-[#2a2723] ring-1 ring-[#f5f1ea]/10"
-                          : "bg-[#ef4444] shadow-[0_0_8px_rgba(239,68,68,0.75)]"
+                          ? "bg-ink/20 ring-1 ring-ink/10"
+                          : "bg-accent-bright "
                       }`}
                     />
-                    <span className="font-mono text-[10px] font-semibold tracking-[0.18em] text-[#9e968c] uppercase">
+                    <span className="tabular-nums text-xs font-semibold text-ink-muted">
                       {slot}
                     </span>
                   </div>
                   {idx < effectSlots.length - 1 && (
-                    <ArrowRight className="hidden h-3 w-3 text-[#6f685f]/70 lg:block" />
+                    <ArrowRight className="hidden h-3 w-3 text-ink-dim/70 lg:block" />
                   )}
                 </div>
 
                 <div
                   className={`font-display mt-2.5 text-lg font-bold tracking-tight ${
-                    isOff ? "text-[#6f685f]" : "text-[#f5f1ea]"
+                    isOff ? "text-ink-dim" : "text-ink"
                   }`}
                 >
                   {isOff ? "Bypass" : data.effect}
                 </div>
 
                 {!isOff && (
-                  <p className="mt-1.5 font-mono text-[11px] leading-relaxed text-[#9e968c]">
+                  <p className="mt-1.5 tabular-nums text-xs leading-relaxed text-ink-muted">
                     {data.settings}
                   </p>
                 )}
@@ -557,10 +558,10 @@ export function CheatSheet({
       {/* 4. Open Squier Stratocaster Setup */}
       <section className="jt-sheet-reveal py-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-base font-bold tracking-tight text-[#f5f1ea]">
+          <h3 className="font-display text-base font-bold tracking-tight text-ink">
             Squier Stratocaster
           </h3>
-          <span className="font-mono text-[11px] text-[#9e968c]">
+          <span className="tabular-nums text-xs text-ink-muted">
             {tone.is_hss ? "HSS · Bridge Humbucker" : "SSS · Single-Coils"}
           </span>
         </div>
@@ -573,20 +574,20 @@ export function CheatSheet({
             />
           </div>
 
-          <div className="space-y-4 border-t border-[#f5f1ea]/[0.08] pt-4 text-sm lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-7">
+          <div className="space-y-4 border-t border-ink/[0.08] pt-4 text-sm lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-7">
             <div>
-              <span className="block font-mono text-[10px] tracking-[0.14em] text-[#6f685f] uppercase">
+              <span className="block tabular-nums text-xs text-ink-dim">
                 Pickup Position
               </span>
-              <span className="mt-1 block text-base font-semibold text-[#f5f1ea]">
+              <span className="mt-1 block text-base font-semibold text-ink">
                 {tone.strat_setup.pickup_label}
               </span>
             </div>
             <div>
-              <span className="block font-mono text-[10px] tracking-[0.14em] text-[#6f685f] uppercase">
+              <span className="block tabular-nums text-xs text-ink-dim">
                 Guitar Knobs
               </span>
-              <span className="mt-1 block text-sm leading-relaxed text-[#c9c2b8]">
+              <span className="mt-1 block text-sm leading-relaxed text-ink-soft">
                 {tone.strat_setup.guitar_knobs}
               </span>
             </div>
@@ -596,10 +597,10 @@ export function CheatSheet({
 
       {/* 5. Tone Notes */}
       <section className="jt-sheet-reveal py-8">
-        <h3 className="font-display mb-2 text-base font-bold tracking-tight text-[#f5f1ea]">
+        <h3 className="font-display mb-2 text-base font-bold tracking-tight text-ink">
           Why these settings
         </h3>
-        <p className="max-w-[70ch] text-sm leading-relaxed text-[#c9c2b8]">
+        <p className="max-w-[70ch] text-sm leading-relaxed text-ink-soft">
           {tone.explanation}
         </p>
       </section>
@@ -609,7 +610,7 @@ export function CheatSheet({
         <div>
           <label
             htmlFor="refine-feedback-input"
-            className="mb-1.5 block font-mono text-[11px] font-medium tracking-[0.12em] text-[#9e968c] uppercase"
+            className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
           >
             Refine Tone With AI
           </label>
@@ -629,7 +630,7 @@ export function CheatSheet({
             <button
               type="submit"
               disabled={isRefining || !feedback.trim()}
-              className="jt-btn-press inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#f5f1ea]/14 bg-transparent px-4 py-2.5 text-sm font-semibold text-[#f5f1ea] hover:border-[#ef4444]/60 hover:bg-[#ef4444]/10 disabled:cursor-not-allowed disabled:opacity-45"
+              className="jt-btn-press inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-ink/14 bg-transparent px-4 py-2.5 text-sm font-semibold text-ink hover:border-accent-bright/60 hover:bg-accent-bright/10 disabled:cursor-not-allowed disabled:opacity-45"
             >
               {isRefining ? (
                 <>
@@ -638,7 +639,7 @@ export function CheatSheet({
                 </>
               ) : (
                 <>
-                  <Send className="h-4 w-4 text-[#ef4444]" />
+                  <Send className="h-4 w-4 text-accent-bright" />
                   <span>Refine</span>
                 </>
               )}
@@ -649,7 +650,7 @@ export function CheatSheet({
         <div>
           <label
             htmlFor="preset-note"
-            className="mb-1.5 block font-mono text-[11px] font-medium tracking-[0.12em] text-[#9e968c] uppercase"
+            className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
           >
             Personal Note (Optional)
           </label>
@@ -670,7 +671,7 @@ export function CheatSheet({
               {justSaved ? (
                 <>
                   <Check className="h-4 w-4" />
-                  <span>{isFavorited ? "Updated" : "Saved"}</span>
+                  <span>Saved</span>
                 </>
               ) : (
                 <>
@@ -689,11 +690,11 @@ export function CheatSheet({
             )}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="jt-btn-press inline-flex items-center gap-2 rounded-lg border border-[#f5f1ea]/10 px-3.5 py-2 text-xs font-semibold text-[#c9c2b8] hover:border-[#f5f1ea]/25 hover:text-[#f5f1ea]"
+            className="jt-btn-press inline-flex items-center gap-2 rounded-lg border border-ink/10 px-3.5 py-2 text-xs font-semibold text-ink-soft hover:border-ink/25 hover:text-ink"
           >
-            <Music className="h-3.5 w-3.5 text-[#ef4444]" />
+            <Music className="h-3.5 w-3.5 text-accent-bright" />
             <span>Ultimate Guitar Tabs</span>
-            <ExternalLink className="h-3.5 w-3.5 text-[#6f685f]" />
+            <ExternalLink className="h-3.5 w-3.5 text-ink-dim" />
           </a>
 
           <a
@@ -702,11 +703,11 @@ export function CheatSheet({
             )}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="jt-btn-press inline-flex items-center gap-2 rounded-lg border border-[#f5f1ea]/10 px-3.5 py-2 text-xs font-semibold text-[#c9c2b8] hover:border-[#f5f1ea]/25 hover:text-[#f5f1ea]"
+            className="jt-btn-press inline-flex items-center gap-2 rounded-lg border border-ink/10 px-3.5 py-2 text-xs font-semibold text-ink-soft hover:border-ink/25 hover:text-ink"
           >
-            <Music className="h-3.5 w-3.5 text-[#ef4444]" />
+            <Music className="h-3.5 w-3.5 text-accent-bright" />
             <span>Songsterr Tabs</span>
-            <ExternalLink className="h-3.5 w-3.5 text-[#6f685f]" />
+            <ExternalLink className="h-3.5 w-3.5 text-ink-dim" />
           </a>
         </div>
       </section>

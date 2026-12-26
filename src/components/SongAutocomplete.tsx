@@ -80,13 +80,13 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
     <div ref={containerRef} className="relative">
       <label
         htmlFor="song-search-input"
-        className="mb-1.5 block font-mono text-[11px] font-medium tracking-[0.12em] text-[#9e968c] uppercase"
+        className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
       >
         Track Lookup
       </label>
 
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6f685f]" />
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-dim" />
         <input
           id="song-search-input"
           type="text"
@@ -104,7 +104,7 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
         />
 
         {isSearching ? (
-          <Loader2 className="absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 animate-spin text-[#ef4444]" />
+          <Loader2 className="absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 animate-spin text-accent-bright" />
         ) : query ? (
           <button
             type="button"
@@ -114,7 +114,7 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
               setIsOpen(false);
             }}
             aria-label="Clear search"
-            className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-[#6f685f] transition-colors hover:text-[#f5f1ea]"
+            className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-ink-dim transition-colors hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
@@ -127,35 +127,35 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
           className="jt-panel absolute z-30 mt-2 w-full overflow-hidden rounded-xl shadow-[0_24px_48px_-16px_rgba(0,0,0,0.9)]"
         >
           {results.length === 0 ? (
-            <div className="px-4 py-3 text-xs text-[#9e968c]">
+            <div className="px-4 py-3 text-xs text-ink-muted">
               No tracks found — enter Artist and Song manually below.
             </div>
           ) : (
-            <ul className="divide-y divide-[#f5f1ea]/[0.06]">
+            <ul className="divide-y divide-ink/[0.06]">
               {results.map((item) => (
                 <li key={`${item.artist}-${item.song}`}>
                   <button
                     type="button"
                     onClick={() => handlePick(item)}
-                    className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-[#ef4444]/[0.08]"
+                    className="flex w-full cursor-pointer items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-accent-bright/[0.08]"
                   >
                     {item.artwork ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={item.artwork}
                         alt=""
-                        className="h-9 w-9 shrink-0 rounded-md object-cover ring-1 ring-[#f5f1ea]/12"
+                        className="h-9 w-9 shrink-0 rounded-md object-cover ring-1 ring-ink/12"
                       />
                     ) : (
-                      <div className="jt-well flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[#6f685f]">
+                      <div className="jt-well flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-dim">
                         <Music className="h-4 w-4" />
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold text-[#f5f1ea]">
+                      <div className="truncate text-sm font-semibold text-ink">
                         {item.song}
                       </div>
-                      <div className="truncate text-xs text-[#9e968c]">
+                      <div className="truncate text-xs text-ink-muted">
                         {item.artist}
                         {item.album ? ` · ${item.album}` : ""}
                       </div>

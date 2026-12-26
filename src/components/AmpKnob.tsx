@@ -131,7 +131,7 @@ export function AmpKnob({ label, value, onChange }: AmpKnobProps) {
                 stroke={
                   isLit
                     ? isMajor
-                      ? "#dc2626"
+                      ? "var(--accent)"
                       : "rgba(220,38,38,0.68)"
                     : isMajor
                       ? "var(--knob-tick-major)"
@@ -150,7 +150,7 @@ export function AmpKnob({ label, value, onChange }: AmpKnobProps) {
             textAnchor="middle"
             fill="var(--ink-dim)"
             fontSize="8.5"
-            fontFamily="var(--font-mono)"
+            fontFamily="var(--tabular-nums)"
             fontWeight="700"
           >
             1
@@ -161,7 +161,7 @@ export function AmpKnob({ label, value, onChange }: AmpKnobProps) {
             textAnchor="middle"
             fill="var(--ink-dim)"
             fontSize="8.5"
-            fontFamily="var(--font-mono)"
+            fontFamily="var(--tabular-nums)"
             fontWeight="700"
           >
             10
@@ -202,7 +202,7 @@ export function AmpKnob({ label, value, onChange }: AmpKnobProps) {
             y1={pyStart.toFixed(1)}
             x2={pxEnd.toFixed(1)}
             y2={pyEnd.toFixed(1)}
-            stroke={dragging ? "#ef4444" : "#f5f1ea"}
+            stroke={dragging ? "var(--accent-bright)" : "#f4f4f2"}
             strokeWidth="2.8"
             strokeLinecap="round"
           />
@@ -211,12 +211,12 @@ export function AmpKnob({ label, value, onChange }: AmpKnobProps) {
       </div>
 
       {/* Clean tabular numeric readout */}
-      <div className="mt-1 font-mono text-base font-bold text-[#f5f1ea] tabular-nums">
+      <div className="mt-1 tabular-nums text-base font-bold text-ink">
         {clamped.toFixed(1)}
       </div>
 
       {/* Silkscreened control label */}
-      <div className="mt-0.5 font-mono text-[10px] font-semibold tracking-[0.18em] text-[#9e968c] uppercase">
+      <div className="mt-0.5 tabular-nums text-xs font-semibold text-ink-muted">
         {label}
       </div>
     </div>

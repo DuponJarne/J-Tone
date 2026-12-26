@@ -1305,7 +1305,7 @@ export function JamProgressions({
                 onClick={() => setKeyIndex(idx)}
                 className={`min-w-[38px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.96] ${
                   keyIndex === idx
-                    ? "border-red-600/80 bg-red-800 text-white"
+                    ? "border-red-600/80 bg-red-800 text-on-accent"
                     : "border-white/[0.08] bg-white/[0.02] text-slate-400 hover:border-white/[0.18] hover:text-white"
                 }`}
               >
@@ -1340,11 +1340,11 @@ export function JamProgressions({
                   >
                     {item.name}
                   </span>
-                  <span className="font-mono text-[10px] text-slate-500 tabular-nums">
+                  <span className="tabular-nums text-xs text-slate-500">
                     {item.defaultBpm} BPM
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] leading-snug text-slate-400">
+                <p className="mt-1 text-xs leading-snug text-slate-400">
                   {item.description}
                 </p>
               </button>
@@ -1366,7 +1366,7 @@ export function JamProgressions({
                   onClick={() => setCompInstrument(inst.id)}
                   className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                     compInstrument === inst.id
-                      ? "bg-red-800 text-white"
+                      ? "bg-red-800 text-on-accent"
                       : "text-slate-400 hover:text-white"
                   }`}
                 >
@@ -1389,7 +1389,7 @@ export function JamProgressions({
                 className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-[transform,background-color] duration-150 active:scale-[0.98] disabled:opacity-60 ${
                   isPlaying
                     ? "border border-white/[0.15] bg-white/[0.08] text-white hover:bg-white/[0.12]"
-                    : "bg-red-800 text-white hover:bg-red-700"
+                    : "bg-red-800 text-on-accent hover:bg-red-700"
                 }`}
               >
                 {isLoadingSamples ? (
@@ -1451,7 +1451,7 @@ export function JamProgressions({
                   onChange={(e) => setBpm(Number(e.target.value))}
                   className="w-24 accent-red-600 sm:w-32"
                 />
-                <span className="w-16 font-mono text-xs font-semibold text-white tabular-nums">
+                <span className="w-16 tabular-nums text-xs font-semibold text-white">
                   {bpm} BPM
                 </span>
               </div>
@@ -1512,31 +1512,31 @@ export function JamProgressions({
       <section className="py-8">
         <div className="mb-6 flex flex-col items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 sm:flex-row">
           <div className="text-center sm:text-left">
-            <div className="font-mono text-[11px] text-slate-500 tabular-nums">
+            <div className="tabular-nums text-xs text-slate-500">
               Bar {(currentBar % style.bars.length) + 1} of {style.bars.length}
             </div>
             <div className="mt-1 flex items-baseline justify-center gap-3 sm:justify-start">
               <span className="text-5xl font-bold tracking-tight text-white">
                 {activeChordName}
               </span>
-              <span className="font-mono text-sm font-semibold text-red-400">
+              <span className="tabular-nums text-sm font-semibold text-red-400">
                 {activeBarData.roman}
               </span>
             </div>
           </div>
 
           <div className="flex flex-col items-center gap-2">
-            <span className="text-[11px] font-medium text-slate-500">Beat</span>
+            <span className="text-xs font-medium text-slate-500">Beat</span>
             <div className="flex items-center gap-2">
               {[0, 1, 2, 3].map((b) => (
                 <div
                   key={b}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full border font-mono text-xs font-semibold tabular-nums transition-[transform,background-color,border-color] duration-100 ${
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border tabular-nums text-xs font-semibold transition-[transform,background-color,border-color] duration-100 ${
                     isPlaying && currentBeat === b
                       ? b === 0
-                        ? "scale-110 border-red-500 bg-red-700 text-white"
+                        ? "scale-110 border-red-500 bg-red-700 text-on-accent"
                         : "scale-105 border-red-500/70 bg-red-800/25 text-red-200"
-                      : "border-[#f5f1ea]/[0.16] bg-[#f5f1ea]/[0.04] text-[#b8b0a6]"
+                      : "border-ink/[0.16] bg-ink/[0.04] text-ink-soft"
                   }`}
                 >
                   {b + 1}
@@ -1546,13 +1546,13 @@ export function JamProgressions({
           </div>
 
           <div className="text-center sm:text-right">
-            <div className="text-[11px] font-medium text-slate-500">
+            <div className="text-xs font-medium text-slate-500">
               Next bar
             </div>
             <div className="mt-1 text-2xl font-bold text-slate-300">
               {nextChordName}
             </div>
-            <div className="font-mono text-xs text-slate-500">
+            <div className="tabular-nums text-xs text-slate-500">
               {nextBarData.roman}
             </div>
           </div>
@@ -1569,7 +1569,7 @@ export function JamProgressions({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-4">
                 <div
-                  className={`flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-lg border font-mono tabular-nums transition-colors duration-75 ${
+                  className={`flex h-14 w-16 shrink-0 flex-col items-center justify-center rounded-lg border tabular-nums transition-colors duration-75 ${
                     !liveNote
                       ? "border-white/[0.07] bg-white/[0.02] text-slate-600"
                       : liveNote.status === "chord"
@@ -1582,7 +1582,7 @@ export function JamProgressions({
                   <span className="text-xl font-bold leading-none">
                     {liveNote ? `${liveNote.note}${liveNote.octave}` : "--"}
                   </span>
-                  <span className="mt-1 text-[9px] font-semibold uppercase">
+                  <span className="mt-1 text-[9px] font-semibold">
                     {!liveNote
                       ? "Play"
                       : liveNote.status === "chord"
@@ -1602,7 +1602,7 @@ export function JamProgressions({
                       aria-label="Target solo scale"
                       value={targetScaleId}
                       onChange={(e) => setTargetScaleId(e.target.value)}
-                      className="rounded-md border border-white/[0.1] bg-[#0b0d12] px-2 py-0.5 text-xs font-medium text-slate-300 focus:border-red-500/70 focus:outline-none"
+                      className="rounded-md border border-white/[0.1] bg-raised px-2 py-0.5 text-xs font-medium text-slate-300 focus:border-red-500/70 focus:outline-none"
                     >
                       {style.recommendedScales.map((rec) => (
                         <option key={rec.scaleId} value={rec.scaleId}>
@@ -1619,9 +1619,9 @@ export function JamProgressions({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-5 font-mono text-xs tabular-nums">
+              <div className="flex flex-wrap items-center gap-5 tabular-nums text-xs">
                 <div>
-                  <span className="block text-[10px] text-slate-500 uppercase">
+                  <span className="block text-xs text-slate-500">
                     In Key
                   </span>
                   <span className="text-base font-bold text-white">
@@ -1629,7 +1629,7 @@ export function JamProgressions({
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-slate-500 uppercase">
+                  <span className="block text-xs text-slate-500">
                     Chord Tones
                   </span>
                   <span className="text-base font-bold text-emerald-400">
@@ -1639,7 +1639,7 @@ export function JamProgressions({
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-slate-500 uppercase">
+                  <span className="block text-xs text-slate-500">
                     Timing
                   </span>
                   <span className="text-base font-bold text-white">
@@ -1647,7 +1647,7 @@ export function JamProgressions({
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] text-slate-500 uppercase">
+                  <span className="block text-xs text-slate-500">
                     Notes
                   </span>
                   <span className="text-base font-bold text-slate-300">
@@ -1707,7 +1707,7 @@ export function JamProgressions({
                       onClick={handleToggleFullReplay}
                       className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.97] ${
                         isReplayingTake && activeReplayKey === "full"
-                          ? "border-red-500 bg-red-800 text-white"
+                          ? "border-red-500 bg-red-800 text-on-accent"
                           : "border-white/[0.12] bg-white/[0.04] text-white hover:border-red-500/60"
                       }`}
                     >
@@ -1741,7 +1741,7 @@ export function JamProgressions({
                         aria-label="Replay backing track volume"
                         className="w-24 accent-red-600"
                       />
-                      <span className="w-9 font-mono text-[11px] text-slate-300 tabular-nums">
+                      <span className="w-9 tabular-nums text-xs text-slate-300">
                         {Math.round(replayBackingVol * 100)}%
                       </span>
                     </div>
@@ -1750,7 +1750,7 @@ export function JamProgressions({
 
                 {recordedMistakes.length > 0 && (
                   <div>
-                    <div className="mb-1.5 text-[11px] text-slate-500">
+                    <div className="mb-1.5 text-xs text-slate-500">
                       Jump straight to a moment (guitar + backing synced):
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -1763,9 +1763,9 @@ export function JamProgressions({
                             key={`${ev.note}-${ev.bar}-${idx}`}
                             type="button"
                             onClick={() => handleReplayMoment(ev.offsetSec, key)}
-                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.97] ${
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 tabular-nums text-xs font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.97] ${
                               isThisPlaying
-                                ? "border-red-500 bg-red-800 text-white"
+                                ? "border-red-500 bg-red-800 text-on-accent"
                                 : "border-white/[0.1] bg-white/[0.03] text-slate-300 hover:border-red-500/60 hover:text-white"
                             }`}
                           >
@@ -1798,14 +1798,14 @@ export function JamProgressions({
                       {coachFeedback.headline}
                     </h4>
                   </div>
-                  <span className="font-mono text-xs font-bold text-red-400 tabular-nums">
+                  <span className="tabular-nums text-xs font-bold text-red-400">
                     Score {coachFeedback.score}/100
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
-                    <div className="mb-1.5 text-[11px] font-semibold text-emerald-400 uppercase">
+                    <div className="mb-1.5 text-xs font-semibold text-emerald-400">
                       What worked
                     </div>
                     <ul className="space-y-1.5 text-xs leading-relaxed text-slate-300">
@@ -1816,7 +1816,7 @@ export function JamProgressions({
                   </div>
 
                   <div>
-                    <div className="mb-1.5 text-[11px] font-semibold text-red-400 uppercase">
+                    <div className="mb-1.5 text-xs font-semibold text-red-400">
                       What to try next
                     </div>
                     <ul className="space-y-2 text-xs leading-relaxed text-slate-300">
@@ -1838,9 +1838,9 @@ export function JamProgressions({
                                   handleReplayMoment(tipOffset, tipKey)
                                 }
                                 title="Hear this moment in your take"
-                                className={`mt-0.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 py-1 font-mono text-[10px] font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.96] ${
+                                className={`mt-0.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 py-1 tabular-nums text-xs font-semibold transition-[transform,background-color,border-color] duration-150 active:scale-[0.96] ${
                                   isTipPlaying
-                                    ? "border-red-500 bg-red-800 text-white"
+                                    ? "border-red-500 bg-red-800 text-on-accent"
                                     : "border-white/[0.12] bg-white/[0.03] text-slate-300 hover:border-red-500/60 hover:text-white"
                                 }`}
                               >
@@ -1861,7 +1861,7 @@ export function JamProgressions({
 
                 {coachFeedback.pro_tips && coachFeedback.pro_tips.length > 0 && (
                   <div className="border-t border-white/[0.06] pt-3">
-                    <div className="mb-1.5 text-[11px] font-semibold text-slate-300 uppercase">
+                    <div className="mb-1.5 text-xs font-semibold text-slate-300">
                       Strat & phrasing tips
                     </div>
                     <ul className="space-y-1.5 text-xs leading-relaxed text-slate-400">
@@ -1874,22 +1874,22 @@ export function JamProgressions({
 
                 {coachFeedback.tab_licks && coachFeedback.tab_licks.length > 0 && (
                   <div className="space-y-3 border-t border-white/[0.06] pt-4">
-                    <div className="text-[11px] font-semibold text-red-400 uppercase">
+                    <div className="text-xs font-semibold text-red-400">
                       Suggested Guitar Tabs (Fix & Neck Connector Licks)
                     </div>
                     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                       {coachFeedback.tab_licks.map((lick, idx) => (
                         <div
                           key={idx}
-                          className="rounded-lg border border-white/[0.08] bg-[#07090d] p-3.5"
+                          className="rounded-lg border border-white/[0.08] bg-well p-3.5"
                         >
                           <div className="text-xs font-semibold text-white">
                             {lick.title}
                           </div>
-                          <p className="mt-0.5 text-[11px] leading-snug text-slate-400">
+                          <p className="mt-0.5 text-xs leading-snug text-slate-400">
                             {lick.purpose}
                           </p>
-                          <pre className="mt-2.5 overflow-x-auto font-mono text-[11px] leading-[1.45] text-red-200/95">
+                          <pre className="mt-2.5 overflow-x-auto tabular-nums text-xs leading-[1.45] text-red-200/95">
                             {lick.tab}
                           </pre>
                         </div>
@@ -1937,7 +1937,7 @@ export function JamProgressions({
                   }`}
                 >
                   <div>
-                    <span className="block font-mono text-[10px] text-slate-500 tabular-nums">
+                    <span className="block tabular-nums text-xs text-slate-500">
                       Bar {idx + 1}
                     </span>
                     <span
@@ -1949,7 +1949,7 @@ export function JamProgressions({
                     </span>
                   </div>
                   <span
-                    className={`font-mono text-xs font-semibold ${
+                    className={`tabular-nums text-xs font-semibold ${
                       isCurrent ? "text-red-300" : "text-slate-500"
                     }`}
                   >

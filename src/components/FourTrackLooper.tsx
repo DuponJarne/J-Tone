@@ -902,7 +902,7 @@ export function FourTrackLooper() {
   const activeBarsTotal = barMode > 0 ? barMode : 4;
 
   return (
-    <div className="divide-y divide-[#f5f1ea]/[0.08]">
+    <div className="divide-y divide-ink/[0.08]">
       {/* 1. COMPACT TRANSPORT & TIMING BAR (ABOVE THE FOLD) */}
       <section className="pb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -911,12 +911,12 @@ export function FourTrackLooper() {
             <button
               type="button"
               onClick={() => (isRecording ? finishCapture() : void startRecording())}
-              className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-md px-4 py-2.5 text-xs font-bold tracking-wide uppercase transition-colors ${
+              className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-md px-4 py-2.5 text-xs font-bold tracking-wide transition-colors ${
                 isRecording
-                  ? "bg-red-600 text-white"
+                  ? "bg-red-600 text-on-accent"
                   : countInBeat !== null
                     ? "bg-amber-600 text-white"
-                    : "bg-red-700 text-white hover:bg-red-600"
+                    : "bg-red-700 text-on-accent hover:bg-red-600"
               }`}
             >
               {isRecording ? (
@@ -941,7 +941,7 @@ export function FourTrackLooper() {
               type="button"
               onClick={() => void handleTogglePlay()}
               disabled={!hasAnyRecordedTrack && !isRecording}
-              className="jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-md border border-[#f5f1ea]/14 px-3.5 py-2.5 text-xs font-semibold text-[#f5f1ea] hover:border-red-500/60 disabled:cursor-not-allowed disabled:opacity-40"
+              className="jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-md border border-ink/14 px-3.5 py-2.5 text-xs font-semibold text-ink hover:border-red-500/60 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isPlaying ? (
                 <>
@@ -960,7 +960,7 @@ export function FourTrackLooper() {
               <button
                 type="button"
                 onClick={handleStopAll}
-                className="jt-btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#f5f1ea]/14 px-3 py-2.5 text-xs font-semibold text-[#9e968c] hover:text-[#f5f1ea]"
+                className="jt-btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-ink/14 px-3 py-2.5 text-xs font-semibold text-ink-muted hover:text-ink"
               >
                 <Square className="h-3 w-3" />
                 <span>Stop</span>
@@ -972,7 +972,7 @@ export function FourTrackLooper() {
                 type="button"
                 onClick={handleClearAllTracks}
                 title="Clear all 4 tracks"
-                className="jt-btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#f5f1ea]/12 px-3 py-2.5 text-xs font-medium text-[#9e968c] hover:border-red-500/40 hover:text-red-400"
+                className="jt-btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-ink/12 px-3 py-2.5 text-xs font-medium text-ink-muted hover:border-red-500/40 hover:text-red-400"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Reset</span>
@@ -983,8 +983,8 @@ export function FourTrackLooper() {
           {/* Timing & Metronome Controls */}
           <div className="flex flex-wrap items-center gap-3">
             {/* BPM + Tap */}
-            <div className="flex items-center gap-2 rounded-md border border-[#f5f1ea]/12 px-2.5 py-1.5">
-              <span className="font-mono text-[10px] font-semibold text-[#9e968c] uppercase">
+            <div className="flex items-center gap-2 rounded-md border border-ink/12 px-2.5 py-1.5">
+              <span className="tabular-nums text-xs font-semibold text-ink-muted">
                 BPM
               </span>
               <input
@@ -996,21 +996,21 @@ export function FourTrackLooper() {
                 onChange={(e) => setBpm(Number(e.target.value))}
                 className="w-20 cursor-pointer disabled:opacity-40"
               />
-              <span className="w-8 text-right font-mono text-xs font-bold tabular-nums text-[#f5f1ea]">
+              <span className="w-8 text-right tabular-nums text-xs font-bold text-ink">
                 {bpm}
               </span>
               <button
                 type="button"
                 disabled={hasAnyRecordedTrack}
                 onClick={handleTapTempo}
-                className="cursor-pointer rounded border border-[#f5f1ea]/14 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#9e968c] uppercase hover:text-[#f5f1ea] disabled:opacity-40"
+                className="cursor-pointer rounded border border-ink/14 px-2 py-0.5 tabular-nums text-xs font-semibold text-ink-muted hover:text-ink disabled:opacity-40"
               >
                 Tap
               </button>
             </div>
 
             {/* Bars length selector */}
-            <div className="flex items-center rounded-md border border-[#f5f1ea]/12 p-0.5 font-mono text-[11px]">
+            <div className="flex items-center rounded-md border border-ink/12 p-0.5 tabular-nums text-xs">
               {([2, 4, 8, 0] as BarMode[]).map((m) => (
                 <button
                   key={m}
@@ -1019,8 +1019,8 @@ export function FourTrackLooper() {
                   onClick={() => setBarMode(m)}
                   className={`cursor-pointer rounded px-2.5 py-1 font-semibold transition-colors disabled:opacity-45 ${
                     barMode === m
-                      ? "bg-red-700 text-white"
-                      : "text-[#9e968c] hover:text-[#f5f1ea]"
+                      ? "bg-red-700 text-on-accent"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   {m === 0 ? "Free" : `${m} Bars`}
@@ -1032,10 +1032,10 @@ export function FourTrackLooper() {
             <button
               type="button"
               onClick={() => setCountInEnabled((v) => !v)}
-              className={`cursor-pointer rounded-md border px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors ${
+              className={`cursor-pointer rounded-md border px-2.5 py-1.5 tabular-nums text-xs font-semibold transition-colors ${
                 countInEnabled
                   ? "border-red-500/50 bg-red-800/15 text-red-300"
-                  : "border-[#f5f1ea]/12 text-[#9e968c] hover:text-[#f5f1ea]"
+                  : "border-ink/12 text-ink-muted hover:text-ink"
               }`}
             >
               1-Bar Count
@@ -1044,10 +1044,10 @@ export function FourTrackLooper() {
             <button
               type="button"
               onClick={() => setClickEnabled((v) => !v)}
-              className={`cursor-pointer rounded-md border px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors ${
+              className={`cursor-pointer rounded-md border px-2.5 py-1.5 tabular-nums text-xs font-semibold transition-colors ${
                 clickEnabled
                   ? "border-red-500/50 bg-red-800/15 text-red-300"
-                  : "border-[#f5f1ea]/12 text-[#9e968c] hover:text-[#f5f1ea]"
+                  : "border-ink/12 text-ink-muted hover:text-ink"
               }`}
             >
               Click {clickEnabled ? "On" : "Off"}
@@ -1057,24 +1057,24 @@ export function FourTrackLooper() {
 
         {/* Live Loop Playhead & Bar Counter */}
         <div className="mt-4 flex items-center gap-3">
-          <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
+          <div className="flex items-center gap-2 tabular-nums text-xs">
             <span className="font-bold text-red-400">
               {countInBeat !== null
                 ? `COUNT ${countInBeat}/4`
                 : `BAR ${currentBeatDisplay.bar} · BEAT ${currentBeatDisplay.beat}`}
             </span>
-            <span className="text-[#6f685f]">·</span>
-            <span className="text-[#9e968c]">
+            <span className="text-ink-dim">·</span>
+            <span className="text-ink-muted">
               {masterDurationSec > 0 ? `${masterDurationSec.toFixed(1)}s loop` : "Free length"}
             </span>
           </div>
 
-          <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-[#f5f1ea]/[0.08]">
+          <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-ink/[0.08]">
             {/* Bar division markers */}
             {Array.from({ length: activeBarsTotal - 1 }, (_, i) => (
               <span
                 key={i}
-                className="pointer-events-none absolute top-0 bottom-0 w-px bg-[#f5f1ea]/20"
+                className="pointer-events-none absolute top-0 bottom-0 w-px bg-ink/20"
                 style={{ left: `${((i + 1) / activeBarsTotal) * 100}%` }}
               />
             ))}
@@ -1087,7 +1087,7 @@ export function FourTrackLooper() {
             />
           </div>
 
-          <span className="hidden font-mono text-[10px] text-[#6f685f] sm:inline">
+          <span className="hidden tabular-nums text-xs text-ink-dim sm:inline">
             Space = Play/Stop · R = Rec · M = Click
           </span>
         </div>
@@ -1097,18 +1097,18 @@ export function FourTrackLooper() {
         )}
       </section>
 
-      {/* 2. 4-TRACK TAPE CONSOLE */}
+      {/* 2. FOUR TRACKS */}
       <section className="py-6">
         <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="font-display text-sm font-bold tracking-tight text-[#f5f1ea]">
-            4-Track Tape Deck
+          <h2 className="font-display text-sm font-bold tracking-tight text-ink">
+            Tracks
           </h2>
-          <span className="font-mono text-[11px] text-[#9e968c]">
+          <span className="tabular-nums text-xs text-ink-muted">
             Click a track to arm · Track 1 sets loop length
           </span>
         </div>
 
-        <div className="divide-y divide-[#f5f1ea]/[0.08] border-y border-[#f5f1ea]/[0.08]">
+        <div className="divide-y divide-ink/[0.08] border-y border-ink/[0.08]">
           {tracks.map((track) => {
             const isArmed = armedTrackId === track.id;
             const isRecThis = isRecording && recordingTrackIdRef.current === track.id;
@@ -1133,25 +1133,25 @@ export function FourTrackLooper() {
                     title={`Arm Track ${track.id}`}
                     className={`flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors ${
                       isRecThis
-                        ? "animate-pulse border-red-500 bg-red-600 text-white"
+                        ? "animate-pulse border-red-500 bg-red-600 text-on-accent"
                         : isArmed
                           ? "border-red-500 bg-red-600/20 text-red-400"
-                          : "border-[#f5f1ea]/16 text-[#6f685f] hover:border-red-500/50"
+                          : "border-ink/16 text-ink-dim hover:border-red-500/50"
                     }`}
                   >
                     <span className="h-2 w-2 rounded-full bg-current" />
                   </button>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-[0.14em] uppercase">
-                      <span className={isArmed ? "text-red-400" : "text-[#9e968c]"}>
+                    <div className="flex items-center gap-1.5 tabular-nums text-xs font-bold">
+                      <span className={isArmed ? "text-red-400" : "text-ink-muted"}>
                         TRK 0{track.id}
                       </span>
                       {isRecThis && (
                         <span className="text-red-500">· REC</span>
                       )}
                       {hasAudio && !isRecThis && (
-                        <span className="text-[#6f685f]">
+                        <span className="text-ink-dim">
                           · {track.buffer!.duration.toFixed(1)}s
                         </span>
                       )}
@@ -1168,13 +1168,13 @@ export function FourTrackLooper() {
                         )
                       }
                       aria-label={`Track ${track.id} name`}
-                      className="jt-inline-input mt-0.5 w-full truncate bg-transparent text-xs font-semibold text-[#f5f1ea] focus:outline-none"
+                      className="jt-inline-input mt-0.5 w-full truncate bg-transparent text-xs font-semibold text-ink focus:outline-none"
                     />
                   </div>
                 </div>
 
                 {/* Center: Waveform Lane with Live Playhead */}
-                <div className="relative flex h-12 flex-1 items-center overflow-hidden rounded-md border border-[#f5f1ea]/[0.09] bg-[#f5f1ea]/[0.025] px-2">
+                <div className="relative flex h-12 flex-1 items-center overflow-hidden rounded-md border border-ink/[0.09] bg-ink/[0.025] px-2">
                   {hasAudio ? (
                     <>
                       <div className="flex h-full w-full items-center gap-[2px]">
@@ -1194,7 +1194,7 @@ export function FourTrackLooper() {
                       </div>
                       {(isPlaying || isRecording) && (
                         <div
-                          className="pointer-events-none absolute top-0 bottom-0 w-[2px] bg-[#f5f1ea]"
+                          className="pointer-events-none absolute top-0 bottom-0 w-[2px] bg-ink"
                           style={{
                             left: `${Math.max(0, Math.min(100, playheadProgress * 100))}%`,
                           }}
@@ -1202,13 +1202,13 @@ export function FourTrackLooper() {
                       )}
                     </>
                   ) : (
-                    <div className="flex w-full items-center justify-between px-2 font-mono text-[11px] text-[#6f685f]">
+                    <div className="flex w-full items-center justify-between px-2 tabular-nums text-xs text-ink-dim">
                       <span>
                         {isRecThis
                           ? "Recording live take..."
                           : isArmed
                             ? "Armed — press Rec or R to record"
-                            : "Empty tape lane"}
+                            : "Empty track"}
                       </span>
                       {isRecThis && (
                         <span className="h-2 w-2 animate-ping rounded-full bg-red-500" />
@@ -1232,10 +1232,10 @@ export function FourTrackLooper() {
                       )
                     }
                     title="Mute track"
-                    className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded font-mono text-[11px] font-bold transition-colors ${
+                    className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded tabular-nums text-xs font-bold transition-colors ${
                       track.muted
-                        ? "bg-red-700 text-white"
-                        : "border border-[#f5f1ea]/14 text-[#9e968c] hover:text-[#f5f1ea]"
+                        ? "bg-red-700 text-on-accent"
+                        : "border border-ink/14 text-ink-muted hover:text-ink"
                     }`}
                   >
                     M
@@ -1251,10 +1251,10 @@ export function FourTrackLooper() {
                       )
                     }
                     title="Solo track"
-                    className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded font-mono text-[11px] font-bold transition-colors ${
+                    className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded tabular-nums text-xs font-bold transition-colors ${
                       track.solo
                         ? "bg-amber-600 text-white"
-                        : "border border-[#f5f1ea]/14 text-[#9e968c] hover:text-[#f5f1ea]"
+                        : "border border-ink/14 text-ink-muted hover:text-ink"
                     }`}
                   >
                     S
@@ -1262,9 +1262,9 @@ export function FourTrackLooper() {
 
                   <div className="flex items-center gap-1.5">
                     {track.muted || track.volume === 0 ? (
-                      <VolumeX className="h-3.5 w-3.5 text-[#6f685f]" />
+                      <VolumeX className="h-3.5 w-3.5 text-ink-dim" />
                     ) : (
-                      <Volume2 className="h-3.5 w-3.5 text-[#9e968c]" />
+                      <Volume2 className="h-3.5 w-3.5 text-ink-muted" />
                     )}
                     <input
                       type="range"
@@ -1291,7 +1291,7 @@ export function FourTrackLooper() {
                     disabled={!hasAudio}
                     onClick={() => handleClearTrack(track.id)}
                     title={`Clear Track ${track.id}`}
-                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-[#f5f1ea]/12 text-[#9e968c] hover:border-red-500/50 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30"
+                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-ink/12 text-ink-muted hover:border-red-500/50 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -1308,11 +1308,11 @@ export function FourTrackLooper() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-red-400" />
-              <h3 className="font-display text-sm font-bold text-[#f5f1ea]">
+              <h3 className="font-display text-sm font-bold text-ink">
                 Save to Riff Vault
               </h3>
             </div>
-            <span className="font-mono text-[11px] text-[#9e968c]">
+            <span className="tabular-nums text-xs text-ink-muted">
               Stored locally in browser (IndexedDB) + instant .WAV export
             </span>
           </div>
@@ -1330,7 +1330,7 @@ export function FourTrackLooper() {
               value={riffChords}
               onChange={(e) => setRiffChords(e.target.value)}
               placeholder="Chords / Key (auto-detected on Track 1)"
-              className="jt-input rounded-md px-3 py-2 font-mono text-xs sm:col-span-4"
+              className="jt-input rounded-md px-3 py-2 tabular-nums text-xs sm:col-span-4"
             />
             <div className="flex items-center gap-2 sm:col-span-4">
               <button
@@ -1344,7 +1344,7 @@ export function FourTrackLooper() {
               <button
                 type="button"
                 onClick={() => handleExportWav()}
-                className="jt-btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#f5f1ea]/14 px-3 py-2 text-xs font-semibold text-[#f5f1ea] hover:border-red-500/50"
+                className="jt-btn-press inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-ink/14 px-3 py-2 text-xs font-semibold text-ink hover:border-red-500/50"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>.WAV</span>
@@ -1359,25 +1359,25 @@ export function FourTrackLooper() {
         <div className="mb-3 flex items-baseline justify-between">
           <div className="flex items-center gap-2">
             <FolderOpen className="h-4 w-4 text-red-400" />
-            <h2 className="font-display text-sm font-bold text-[#f5f1ea]">
+            <h2 className="font-display text-sm font-bold text-ink">
               Riff Vault
             </h2>
-            <span className="font-mono text-[11px] text-[#9e968c]">
+            <span className="tabular-nums text-xs text-ink-muted">
               ({vaultRiffs.length})
             </span>
           </div>
-          <span className="font-mono text-[11px] text-[#6f685f]">
+          <span className="tabular-nums text-xs text-ink-dim">
             Saved loops & ideas
           </span>
         </div>
 
         {vaultRiffs.length === 0 ? (
-          <p className="text-xs text-[#9e968c]">
+          <p className="text-xs text-ink-muted">
             No riffs saved yet. Record a chord progression on Track 1, layer a
             solo on Track 2, and save it here so you never lose an idea.
           </p>
         ) : (
-          <div className="divide-y divide-[#f5f1ea]/[0.08]">
+          <div className="divide-y divide-ink/[0.08]">
             {vaultRiffs.map((riff) => {
               const isPreviewing = previewRiffId === riff.id;
               return (
@@ -1391,8 +1391,8 @@ export function FourTrackLooper() {
                       onClick={() => handleTogglePreviewRiff(riff)}
                       className={`flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors ${
                         isPreviewing
-                          ? "border-red-500 bg-red-700 text-white"
-                          : "border-[#f5f1ea]/16 text-[#f5f1ea] hover:border-red-500/60"
+                          ? "border-red-500 bg-red-700 text-on-accent"
+                          : "border-ink/16 text-ink hover:border-red-500/60"
                       }`}
                     >
                       {isPreviewing ? (
@@ -1403,10 +1403,10 @@ export function FourTrackLooper() {
                     </button>
 
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-bold text-[#f5f1ea]">
+                      <div className="truncate text-sm font-bold text-ink">
                         {riff.title}
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#9e968c]">
+                      <div className="flex flex-wrap items-center gap-2 tabular-nums text-xs text-ink-muted">
                         <span>{riff.bpm} BPM</span>
                         <span>·</span>
                         <span>{riff.durationSec}s</span>
@@ -1430,15 +1430,15 @@ export function FourTrackLooper() {
                     <button
                       type="button"
                       onClick={() => void handleLoadRiffIntoTrack1(riff)}
-                      className="cursor-pointer rounded-md border border-[#f5f1ea]/14 px-2.5 py-1.5 text-xs font-semibold text-[#f5f1ea] hover:border-red-500/60"
+                      className="cursor-pointer rounded-md border border-ink/14 px-2.5 py-1.5 text-xs font-semibold text-ink hover:border-red-500/60"
                     >
-                      Load to Deck
+                      Load to track 1
                     </button>
                     <button
                       type="button"
                       onClick={() => handleExportWav(riff.wavBlob, riff.title)}
                       title="Download WAV"
-                      className="cursor-pointer rounded-md border border-[#f5f1ea]/14 p-1.5 text-[#9e968c] hover:text-[#f5f1ea]"
+                      className="cursor-pointer rounded-md border border-ink/14 p-1.5 text-ink-muted hover:text-ink"
                     >
                       <Download className="h-3.5 w-3.5" />
                     </button>
@@ -1446,7 +1446,7 @@ export function FourTrackLooper() {
                       type="button"
                       onClick={() => void handleDeleteRiff(riff.id)}
                       title="Delete riff"
-                      className="cursor-pointer rounded-md border border-[#f5f1ea]/14 p-1.5 text-[#9e968c] hover:border-red-500/50 hover:text-red-400"
+                      className="cursor-pointer rounded-md border border-ink/14 p-1.5 text-ink-muted hover:border-red-500/50 hover:text-red-400"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -1464,7 +1464,7 @@ export function FourTrackLooper() {
           <div className="min-w-0 sm:col-span-6">
             <label
               htmlFor="looper-audio-input"
-              className="mb-1.5 flex items-center gap-1.5 font-mono text-[10.5px] font-semibold tracking-[0.14em] text-[#9e968c] uppercase"
+              className="mb-1.5 flex items-center gap-1.5 tabular-nums text-xs font-semibold text-ink-muted"
             >
               <Mic className="h-3 w-3 text-red-400" />
               <span>Audio Input (LT25 USB or Mic)</span>
@@ -1487,7 +1487,7 @@ export function FourTrackLooper() {
                 type="button"
                 onClick={() => void refreshDevices()}
                 title="Refresh audio inputs"
-                className="shrink-0 cursor-pointer rounded-md border border-[#f5f1ea]/14 p-2 text-[#9e968c] hover:text-[#f5f1ea]"
+                className="shrink-0 cursor-pointer rounded-md border border-ink/14 p-2 text-ink-muted hover:text-ink"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
               </button>
@@ -1496,11 +1496,11 @@ export function FourTrackLooper() {
 
           {/* Live Input Level Meter */}
           <div className="sm:col-span-3">
-            <div className="mb-1.5 flex items-center justify-between font-mono text-[10.5px] text-[#9e968c] uppercase">
+            <div className="mb-1.5 flex items-center justify-between tabular-nums text-xs text-ink-muted">
               <span>Input Signal</span>
               <span>{inputReady ? `${Math.round(inputLevel * 100)}%` : "Standby"}</span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#f5f1ea]/[0.08]">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-ink/[0.08]">
               <div
                 className="h-full rounded-full transition-[width] duration-75"
                 style={{
@@ -1514,7 +1514,7 @@ export function FourTrackLooper() {
 
           {/* Latency Trim */}
           <div className="sm:col-span-3">
-            <div className="mb-1.5 flex items-center justify-between font-mono text-[10.5px] text-[#9e968c] uppercase">
+            <div className="mb-1.5 flex items-center justify-between tabular-nums text-xs text-ink-muted">
               <span>Latency Trim</span>
               <span className="tabular-nums">{latencyMs} ms</span>
             </div>
@@ -1530,12 +1530,12 @@ export function FourTrackLooper() {
           </div>
         </div>
 
-        <p className="mt-3 text-xs text-[#9e968c]">
-          <span className="font-semibold text-[#f5f1ea]">LT25 Tip:</span>{" "}
+        <p className="mt-3 text-xs text-ink-muted">
+          <span className="font-semibold text-ink">LT25 Tip:</span>{" "}
           Micro-USB sends your amp tone straight into this recorder. To hear
           your loop back through your LT25 speaker, connect a 3.5mm AUX cable
           from your PC to the LT25{" "}
-          <span className="font-mono text-[11px]">AUX IN</span>.
+          <span className="tabular-nums text-xs">AUX IN</span>.
         </p>
       </section>
     </div>

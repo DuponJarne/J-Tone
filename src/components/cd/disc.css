@@ -1,0 +1,410 @@
+/* Maten in % van de straal, gelijk aan de 3D-disc: gat 12,5, helder hart 31,7, spiegelband 38,7 */
+.cd-disc {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  mask: radial-gradient(circle closest-side, transparent 12.4%, #000 12.7%);
+}
+.cd-disc > * {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.cd-disc-spin canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  mask: radial-gradient(circle closest-side, transparent 38.4%, #000 38.7%);
+}
+.cd-disc-hub {
+  background:
+    radial-gradient(
+      circle closest-side,
+      transparent 31.5%,
+      #a9aeb6 31.8%,
+      #7f858e 38.4%,
+      transparent 38.8%
+    ),
+    radial-gradient(
+      circle closest-side,
+      #aab0b8 14.5%,
+      rgba(58, 61, 67, 0.72) 15.5%,
+      rgba(70, 73, 80, 0.72) 26.4%,
+      #aab0b8 27.6%,
+      rgba(58, 61, 67, 0.72) 28.8%,
+      rgba(58, 61, 67, 0.72) 31.6%,
+      transparent 31.8%
+    );
+}
+.cd-disc-sheen {
+  background: conic-gradient(
+    from 20deg,
+    transparent 0deg,
+    rgba(255, 90, 140, 0.26) 14deg,
+    rgba(255, 240, 160, 0.3) 24deg,
+    rgba(120, 255, 200, 0.26) 34deg,
+    transparent 52deg,
+    transparent 118deg,
+    rgba(120, 170, 255, 0.24) 134deg,
+    rgba(255, 255, 255, 0.26) 144deg,
+    transparent 164deg,
+    transparent 196deg,
+    rgba(130, 255, 190, 0.26) 214deg,
+    rgba(255, 245, 190, 0.3) 224deg,
+    rgba(255, 110, 180, 0.24) 236deg,
+    transparent 256deg,
+    transparent 304deg,
+    rgba(255, 255, 255, 0.24) 322deg,
+    rgba(140, 150, 255, 0.24) 334deg,
+    transparent 352deg
+  );
+  box-shadow: inset 0 0 0 0.35em rgba(230, 235, 242, 0.55);
+}
+
+/* ---------- Elke toolpagina in de kleur van zijn CD ---------- */
+
+.jt-studio-chassis,
+.cd-ghost {
+  --bg: color-mix(in oklab, var(--album) 34%, black);
+  --bar: color-mix(in oklab, var(--album) 22%, black);
+  --surface: color-mix(in oklab, var(--album) 26%, black);
+  --surface-raised: color-mix(in oklab, var(--album) 48%, black);
+  --well: color-mix(in srgb, var(--album) 12%, rgba(0, 0, 0, 0.6));
+  --line: color-mix(in srgb, var(--album) 45%, rgba(255, 255, 255, 0.22));
+  --line-strong: rgba(255, 255, 255, 0.42);
+  --ink-muted: color-mix(in oklab, var(--album) 14%, #dcdcdc);
+  --ink-dim: color-mix(in oklab, var(--album) 16%, #cfcfcf);
+  --color-slate-300: #e2e2e2;
+  --color-slate-400: var(--ink-muted);
+  --color-slate-500: var(--ink-dim);
+}
+/* Crème met zwart wordt modder; dit blijft warm bruin */
+:is(.jt-studio-chassis, .cd-ghost)[data-tape="jam"] {
+  --bg: #41372a;
+  --bar: #2a231a;
+  --surface: #342c21;
+  --surface-raised: #655640;
+}
+html.light :is(.jt-studio-chassis, .cd-ghost) {
+  --bg: color-mix(in oklab, var(--album) 34%, white);
+  --bar: color-mix(in oklab, var(--album) 24%, white);
+  --surface: color-mix(in oklab, var(--album) 14%, white);
+  --surface-raised: #fff;
+  --well: rgba(255, 255, 255, 0.62);
+  --line: color-mix(in srgb, var(--album) 45%, rgba(0, 0, 0, 0.25));
+  --line-strong: rgba(0, 0, 0, 0.42);
+  --ink-muted: #2c2f33;
+  --ink-dim: #34373b;
+  --color-slate-300: #26292c;
+}
+html.light :is(.jt-studio-chassis, .cd-ghost)[data-tape="jam"] {
+  --bg: #e6dfcf;
+  --bar: #efeadf;
+  --surface: #f5f2ea;
+  --line: rgba(0, 0, 0, 0.24);
+}
+.jt-studio-chassis {
+  position: relative;
+  isolation: isolate;
+}
+.jt-studio-chassis > .jt-nav {
+  background-color: var(--bar);
+}
+.cd-page {
+  position: relative;
+}
+
+@property --scrim {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000;
+}
+.cd-backdrop {
+  --scrim: var(--bg);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--scrim);
+  pointer-events: none;
+}
+/* Bij een wissel vloeit de ene kleur in de andere, terwijl de CD draait */
+.jt-studio-chassis:has(> .cd-page[data-rolling]) > :is(.cd-backdrop, .jt-nav) {
+  transition:
+    --scrim 1100ms cubic-bezier(0.6, 0, 0.2, 1),
+    background-color 1100ms cubic-bezier(0.6, 0, 0.2, 1);
+}
+.cd-backdrop-view {
+  position: sticky;
+  top: 72px;
+  height: calc(100vh - 72px);
+  overflow: hidden;
+}
+.cd-backdrop .cd-disc {
+  --size: clamp(860px, 74vw, 1400px);
+  position: absolute;
+  top: 100%;
+  left: 91%;
+  width: var(--size);
+  margin: calc(var(--size) / -2);
+  font-size: 22px;
+  opacity: 0.6;
+  transition: opacity 900ms;
+}
+/* Hier staat tekst tot aan de rechterkant: de CD zachter */
+.jt-studio-chassis:has(> .cd-page[data-full]) .cd-backdrop .cd-disc,
+:is([data-tape="tuner"], [data-tape="looper"]) .cd-backdrop .cd-disc {
+  opacity: 0.4;
+}
+[data-tape="jam"] .cd-backdrop .cd-disc {
+  opacity: 0.3;
+}
+/* De helft die boven ligt als de disc op zijn kop staat */
+.cd-disc-old {
+  clip-path: inset(50% 0 0);
+  position: absolute;
+  inset: 0;
+}
+.cd-backdrop .cd-disc-spin {
+  animation: cd-drift 120s linear infinite;
+}
+@keyframes cd-drift {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Dempt de CD waar de inhoud staat, en laat hem naar de rand toe vrij */
+.cd-backdrop-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--scrim) 30%,
+    color-mix(in srgb, var(--scrim) 72%, transparent) 62%,
+    color-mix(in srgb, var(--scrim) 22%, transparent) 90%
+  );
+}
+@media (max-width: 767px) {
+  .cd-backdrop .cd-disc {
+    --size: 125vw;
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cd-backdrop .cd-disc-spin {
+    animation: none;
+  }
+}
+
+/* ---------- Kop van een toolpagina: klein, de tool zelf is de hoofdzaak ---------- */
+
+.cd-head-in {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+  align-items: center;
+  column-gap: 1.1rem;
+  max-width: 64rem;
+  padding: 1.25rem 0;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--line);
+}
+.cd-head-disc {
+  width: 84px;
+  font-size: 3px;
+}
+.cd-head h1 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+.cd-head p {
+  margin-top: 0.3rem;
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.cd-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 40px;
+  color: var(--ink-muted);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms;
+}
+.cd-back:hover {
+  color: var(--ink);
+}
+
+@media (max-width: 767px) {
+  .cd-head-in {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-auto-flow: row;
+    column-gap: 0.85rem;
+    padding: 0.75rem 0 1rem;
+  }
+  .cd-head-disc {
+    width: 60px;
+    font-size: 2px;
+  }
+  div.cd-roll > div {
+    font-size: 2px;
+  }
+  .cd-head h1 {
+    font-size: 1.6rem;
+  }
+  .cd-head p,
+  .cd-head-slot {
+    grid-column: 1 / -1;
+    margin-top: 0.7rem;
+  }
+  .cd-head-text {
+    display: contents;
+  }
+  .cd-back {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}
+
+/* ---------- De CD van de home rolt naar zijn plek op de pagina ---------- */
+
+.cd-landing {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+.cd-backdrop-view[data-landing] {
+  top: 0;
+  height: 100vh;
+}
+.cd-backdrop-view[data-landing] .cd-disc {
+  transition: none;
+  will-change: transform, opacity;
+}
+
+/* ---------- Van de ene tool naar de andere: de CD neemt de pagina mee ---------- */
+
+.cd-page[data-rolling] .cd-head-disc,
+.cd-ghost .cd-head-disc {
+  visibility: hidden;
+}
+/* Onder de navigatiebalk (z-index 40) door */
+.cd-ghost {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+.cd-ghost > .cd-page {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+.cd-roll {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cd-roll > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-roll,
+  .cd-ghost {
+    display: none;
+  }
+}
+
+/* ---------- Tuner: strobe-schijf die stilstaat als je zuiver zit ---------- */
+
+.cd-strobe {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 20rem);
+  aspect-ratio: 1;
+  margin: 1.5rem auto;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #04130d;
+  color: #f4f4f2;
+}
+.cd-strobe > * {
+  grid-area: 1 / 1;
+}
+.cd-strobe > svg {
+  width: 100%;
+  height: 100%;
+  transition: opacity 250ms;
+  will-change: transform;
+}
+.cd-strobe circle {
+  fill: none;
+  stroke: #19e698;
+  stroke-width: 3.5;
+}
+.cd-strobe circle[data-alt] {
+  stroke: #0fa56b;
+}
+.cd-strobe[data-idle] > svg {
+  opacity: 0.4;
+}
+.cd-strobe > .cd-disc-sheen {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  font-size: 5px;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.cd-strobe-note {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 55%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #04130d;
+  font-family: var(--font-display);
+  font-size: 5.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.cd-strobe[data-tuned] .cd-strobe-note {
+  background: #19e698;
+  color: #03150d;
+}
+.cd-strobe small {
+  font-size: 0.36em;
+  letter-spacing: 0;
+}
+.cd-strobe em {
+  max-width: 8rem;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-align: center;
+}

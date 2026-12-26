@@ -1,0 +1,578 @@
+.cd-home {
+  --cd-gap: clamp(1.1rem, 2.6vw, 2.5rem);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.cd-warm {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 400px;
+  opacity: 0.004;
+  pointer-events: none;
+}
+.cd-warm-page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0.004;
+  pointer-events: none;
+}
+.cd-warm > * {
+  will-change: transform;
+}
+
+/* De rode Stratocaster, gedimd zodat de CD's de lichtste dingen in beeld blijven */
+.cd-strat {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.2;
+  /* Rood omhoog, zodat niet alleen de witte slagplaat opvalt */
+  filter: saturate(1.8);
+  mask-image: linear-gradient(#0006, #000 45%);
+  pointer-events: none;
+  transition: opacity 1400ms ease-out;
+}
+html.light .cd-strat {
+  opacity: 0.09;
+}
+.cd-home:not([data-phase="ready"]) .cd-strat {
+  opacity: 0;
+}
+.cd-home[data-opening] .cd-strat {
+  opacity: 0;
+  transition-duration: 320ms;
+}
+
+.cd-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.cd-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  height: 72px;
+  padding: 0 var(--cd-gap);
+  pointer-events: none;
+}
+.cd-top :is(button, a) {
+  pointer-events: auto;
+}
+/* Tijdens de intro vliegen de cases vóór de grote naam langs */
+.cd-home:not([data-phase="ready"]) .cd-top {
+  z-index: 0;
+}
+
+.cd-brand {
+  display: flex;
+  align-items: flex-end;
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.cd-brand > span {
+  display: inline-block;
+}
+.cd-brand-j {
+  margin-right: -7px;
+}
+.cd-brand > span:not(.cd-brand-j) {
+  margin-bottom: 1px;
+}
+.cd-hyphen {
+  color: #e5281c;
+}
+.cd-home[data-phase="wait"] .cd-brand {
+  visibility: hidden;
+}
+
+.cd-nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.25rem;
+}
+.cd-nav button {
+  padding: 0.6rem 0.75rem;
+  color: var(--ink-muted);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 150ms;
+}
+.cd-nav button[aria-current],
+.cd-nav button:hover {
+  color: var(--ink);
+}
+/* Op een toolpagina: randje in de kleur van die CD, op de onderrand van de balk */
+.jt-nav .cd-nav {
+  height: 100%;
+}
+.jt-nav .cd-nav button {
+  position: relative;
+}
+.jt-nav .cd-nav button::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--album);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.jt-nav .cd-nav button[aria-current]::after {
+  transform: none;
+}
+/* Crème valt weg op lichtgrijs */
+html.light .jt-nav .cd-nav button[data-tape="jam"]::after {
+  background: var(--ink);
+}
+
+/* Alles rond de cases verschijnt pas samen, als de naam op zijn plek staat */
+.cd-ui {
+  transition: opacity 450ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.cd-home:not([data-phase="ready"]) .cd-ui,
+.cd-home[data-opening] :is(.cd-ui, .cd-brand) {
+  opacity: 0;
+  visibility: hidden;
+}
+.cd-home[data-opening] .cd-ui {
+  transition-duration: 180ms;
+}
+
+.cd-foot {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 0 var(--cd-gap) var(--cd-gap);
+  pointer-events: none;
+}
+.cd-foot button {
+  pointer-events: auto;
+}
+/* Houdt de tekst leesbaar waar cases erachter langs komen */
+.cd-foot::before {
+  content: "";
+  position: absolute;
+  inset: -7rem 0 0;
+  z-index: -1;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 88%, transparent) 9rem);
+}
+
+.cd-title {
+  position: relative;
+  /* De vorige titel kan breder zijn dan de nieuwe */
+  overflow: visible clip;
+  animation: cd-wave 11s steps(220) infinite;
+  padding: 0.06em 0.08em 0.14em 0;
+  margin: 0 0 -0.14em -0.05em;
+  font-family: var(--font-display);
+  font-size: clamp(3.4rem, 9.2vw, 9.5rem);
+  font-weight: 700;
+  line-height: 0.88;
+  letter-spacing: -0.06em;
+  white-space: nowrap;
+}
+/* Bovenaan wit, onderaan een golf in de kleur van de CD die traag voorbijschuift */
+@property --drift {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+.cd-title-wave {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: var(--album);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='.1' stop-opacity='.15'/%3E%3Cstop offset='.6'/%3E%3C/linearGradient%3E%3Cpath d='M0 68C33 50 67 50 100 68S167 86 200 68V100H0Z' fill='url(%23g)'/%3E%3C/svg%3E")
+    calc(var(--drift) - var(--at, 0px)) 0 / 2em 100% repeat-x;
+  pointer-events: none;
+}
+/* Crème is bijna wit: een tint dieper, anders zie je de golf niet */
+.cd-title-wave[data-tape="jam"] {
+  color: #c9ab6b;
+}
+html.light .cd-title-wave[data-tape="jam"] {
+  color: #8a744a;
+}
+@keyframes cd-wave {
+  to {
+    --drift: 2em;
+  }
+}
+.cd-title-turn {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+}
+.cd-title-turn > span {
+  position: absolute;
+  backface-visibility: hidden;
+}
+/* Even hoog als de titel en wat breder dan de letter, anders snijdt het masker erin */
+.cd-title-turn .cd-title-wave {
+  inset: -0.06em -0.2em -0.14em;
+  padding: 0.06em 0.2em 0.14em;
+  mask-position: calc(var(--drift) - var(--at) + 0.2em) 0;
+}
+
+.cd-notes {
+  position: relative;
+  flex: 0 0 min(21rem, 34vw);
+}
+.cd-notes-past {
+  position: absolute;
+  inset: auto 0 0;
+}
+.cd-notes-past :is(.cd-step, .cd-peek) {
+  visibility: hidden;
+}
+.cd-notes p {
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.cd-peek {
+  padding: 0.35rem 0;
+  margin-top: 0.4rem;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.cd-peek:hover {
+  text-decoration-color: currentColor;
+}
+
+.cd-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+.cd-open,
+.cd-step {
+  height: 46px;
+  cursor: pointer;
+  transition:
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.cd-open {
+  flex: 1;
+  padding: 0 1.1rem;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cd-step {
+  display: grid;
+  flex: 0 0 46px;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+.cd-open:active,
+.cd-step:active {
+  transform: scale(0.96);
+}
+.cd-home :is(button, a):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.cd-side {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.cd-credit {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.cd-credit:hover {
+  color: var(--ink);
+}
+
+/* ---------- Lijntje met krabbel aan de CD waar je op staat ---------- */
+
+.cd-callout {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.cd-callout svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.cd-callout path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.cd-callout circle {
+  fill: color-mix(in srgb, var(--ink) 35%, transparent);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.cd-callout rect {
+  fill: var(--ink);
+}
+.cd-callout :is(circle, rect) {
+  opacity: 0;
+}
+.cd-callout-text {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.cd-callout-text > * {
+  white-space: nowrap;
+  clip-path: inset(0 100% 0 0);
+}
+.cd-callout-text b {
+  padding: 0.1rem 0.6rem 0.15rem;
+  background: var(--ink);
+  color: var(--bg);
+  font-family: var(--font-hand);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.cd-callout-text span {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--ink);
+  background: var(--bg);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cd-callout[data-side="left"] .cd-callout-text {
+  align-items: flex-end;
+}
+.cd-callout[data-side="left"] .cd-callout-text > * {
+  clip-path: inset(0 0 0 100%);
+}
+
+/* Punt, dan de lijn, dan de tekst die er aan vast hangt */
+.cd-callout[data-on] :is(circle, rect) {
+  opacity: 1;
+  transition: opacity 100ms;
+}
+.cd-callout[data-on] rect {
+  transition-delay: 200ms;
+}
+.cd-callout[data-on] path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 220ms cubic-bezier(0.23, 1, 0.32, 1) 40ms;
+}
+.cd-callout[data-on] .cd-callout-text > * {
+  clip-path: inset(0);
+  transition: clip-path 260ms cubic-bezier(0.23, 1, 0.32, 1) 190ms;
+}
+.cd-callout[data-on] .cd-callout-text span {
+  transition-delay: 240ms;
+}
+
+/* ---------- Opengeschoven doosje: uitleg per onderdeel ---------- */
+
+.cd-home[data-inside] .cd-foot,
+.cd-home[data-inside] .cd-callout {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms, visibility 0s 180ms;
+}
+.cd-inside {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.cd-inside > svg {
+  width: 100%;
+  height: 100%;
+}
+.cd-inside > svg :is(path, circle) {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.cd-inside > svg path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.cd-inside > svg circle {
+  fill: var(--bg);
+  opacity: 0;
+}
+.cd-inside[data-on] > svg path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 420ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.cd-inside[data-on] > svg circle {
+  opacity: 1;
+  transition: opacity 120ms;
+}
+.cd-inside g:nth-child(2) > * {
+  transition-delay: 90ms !important;
+}
+.cd-inside g:nth-child(3) > * {
+  transition-delay: 180ms !important;
+}
+.cd-inside-grid {
+  position: absolute;
+  inset: auto var(--cd-gap) clamp(1.5rem, 5vh, 3rem);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(15rem, 1fr);
+  gap: 2.25rem;
+  align-items: start;
+}
+.cd-inside-text {
+  pointer-events: auto;
+  animation: cd-inside-in 420ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+.cd-inside-text h2 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.cd-inside-text p {
+  max-width: 34ch;
+  min-height: 4.5em;
+  margin-top: 0.35rem;
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.cd-inside .cd-actions {
+  margin-top: 0;
+}
+@keyframes cd-inside-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* De tabbalk (mobiel) hoort bij de interface, niet bij de intro */
+.cd-home:not([data-phase="ready"]) ~ nav,
+.cd-home[data-opening] ~ nav {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (max-width: 1100px) {
+  .cd-credit {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .cd-top::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -2rem;
+    z-index: -1;
+    background: linear-gradient(var(--bg) 25%, transparent);
+  }
+  .cd-nav {
+    display: none;
+  }
+  .cd-strat {
+    object-position: 12% 50%;
+  }
+  .cd-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    /* ruimte voor de tabbalk onderaan */
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .cd-title {
+    font-size: clamp(3rem, 16.5vw, 5.5rem);
+  }
+  .cd-notes {
+    flex: none;
+  }
+  .cd-inside > svg {
+    display: none;
+  }
+  .cd-inside-grid {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.7rem;
+  }
+  .cd-inside-grid::before {
+    content: "";
+    position: absolute;
+    inset: -1.5rem calc(var(--cd-gap) * -1) -5rem;
+    z-index: -1;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 90%, transparent) 2.5rem);
+  }
+  .cd-inside-text h2 {
+    font-size: 1.05rem;
+  }
+  .cd-inside-text p {
+    max-width: none;
+    min-height: 0;
+    margin-top: 0.1rem;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-inside-text {
+    animation: none;
+  }
+  .cd-title {
+    animation: none;
+  }
+  .cd-callout[data-on] :is(circle, rect, path, b, span) {
+    transition: none;
+  }
+}

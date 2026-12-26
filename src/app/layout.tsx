@@ -1,23 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Archivo,
-  Barlow_Condensed,
-  Inter,
-  JetBrains_Mono,
-} from "next/font/google";
+import { Archivo, Caveat_Brush, Inter } from "next/font/google";
 import "./globals.css";
 
 const archivo = Archivo({
   subsets: ["latin"],
   weight: ["600", "700", "800", "900"],
   variable: "--font-display",
-  display: "swap",
-});
-
-const barlowCondensed = Barlow_Condensed({
-  subsets: ["latin"],
-  weight: ["700", "800", "900"],
-  variable: "--font-condensed",
   display: "swap",
 });
 
@@ -28,10 +16,11 @@ const inter = Inter({
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+/** Alleen voor de krabbels bij de CD's op de home. */
+const caveatBrush = Caveat_Brush({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-mono",
+  weight: "400",
+  variable: "--font-hand",
   display: "swap",
 });
 
@@ -50,7 +39,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0b0a09",
+  themeColor: "#000000",
 };
 
 export default function RootLayout({
@@ -61,9 +50,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${archivo.variable} ${barlowCondensed.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${archivo.variable} ${inter.variable} ${caveatBrush.variable}`}
     >
-      <body className="font-sans antialiased selection:bg-[#d92d20]/35 selection:text-[#f5f1ea]">
+      <body className="font-sans antialiased">
         {children}
       </body>
     </html>

@@ -20,12 +20,15 @@ import { InteractiveHome, StudioTool } from "@/components/InteractiveHome";
 import { JamProgressions } from "@/components/JamProgressions";
 import { LockScreen } from "@/components/LockScreen";
 import { SavedPresets } from "@/components/SavedPresets";
-import { StudioDeckHeader } from "@/components/StudioDeckHeader";
+import { ALBUMS } from "@/components/cd/albums";
+import { BurnJob, Burner } from "@/components/cd/Burner";
+import { Backdrop } from "@/components/cd/Backdrop";
+import { CdHeader } from "@/components/cd/CdHeader";
+import { pressDisc } from "@/components/cd/Disc2D";
+import { PresetRow } from "@/components/cd/PresetRow";
+import { DiscLanding } from "@/components/cd/DiscLanding";
+import { DiscRoll } from "@/components/cd/DiscRoll";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import {
-  SlotRect,
-  TapeSwapTransition,
-} from "@/components/TapeSwapTransition";
 import { deletePreset, loadPresets, savePreset } from "@/lib/storage";
 import {
   AmpKnobs,
@@ -73,16 +76,15 @@ export default function HomePage() {
     "checking"
   );
   const [activeTool, setActiveTool] = useState<ActiveTool>("home");
-  const [swapState, setSwapState] = useState<{
-    fromTool: Exclude<ActiveTool, "home">;
-    toTool: Exclude<ActiveTool, "home">;
-    fromNavRect: SlotRect | null;
-    toNavRect: SlotRect | null;
+  // De CD die je op dit moment naar de volgende pagina brengt
+  const [pass, setPass] = useState<{
+    tool: Exclude<ActiveTool, "home">;
+    /** Vanwaar je komt; vanaf de home neemt DiscLanding het over van de 3D-disc. */
+    from: ActiveTool;
+    angle: number;
     nonce: number;
   } | null>(null);
-  const navBtnRefs = useRef<
-    Partial<Record<Exclude<ActiveTool, "home">, HTMLButtonElement | null>>
-  >({});
+  const pageRef = useRef<HTMLDivElement>(null);
   const cheatSheetRef = useRef<HTMLDivElement | null>(null);
   const [activeTab, setActiveTab] = useState<"generator" | "presets">("generator");
 
@@ -152,7 +154,7 @@ export default function HomePage() {
     }
 
     const onPopState = () => {
-      setSwapState(null);
+      setPass(null);
       setActiveTool(pathToTool(window.location.pathname));
     };
     window.addEventListener("popstate", onPopState);
@@ -253,8 +255,22 @@ export default function HomePage() {
     }
   }
 
-  async function handleSaveCurrent() {
-    if (!currentTone) return;
+  const [burnJob, setBurnJob] = useState<BurnJob | null>(null);
+
+  function handleSaveCurrent() {
+    if (!currentTone) return Promise.resolve(false);
+    const saved = storeCurrent(currentTone);
+    setBurnJob({
+      artist: currentTone.artist,
+      song: currentTone.song,
+      again: Boolean(matchingPreset),
+      saved,
+      nonce: Date.now(),
+    });
+    return saved;
+  }
+
+  async function storeCurrent(currentTone: ToneSettings): Promise<boolean> {
     const toneWithKnobs: ToneSettings = { ...currentTone, knobs };
 
     if (storageMode === "supabase") {
@@ -279,12 +295,18 @@ export default function HomePage() {
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not save preset.");
+        return false;
       }
-      return;
+      return true;
     }
 
-    const updated = savePreset(toneWithKnobs, notes);
-    setPresets(updated);
+    try {
+      setPresets(savePreset(toneWithKnobs, notes));
+      return true;
+    } catch {
+      setError("Could not save preset.");
+      return false;
+    }
   }
 
   const matchingPreset = currentTone
@@ -385,63 +407,35 @@ export default function HomePage() {
     },
   ];
 
-  const measureNavRect = (
-    tool: Exclude<ActiveTool, "home">
-  ): SlotRect | null => {
-    const el = navBtnRefs.current[tool];
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) return null;
-    return { left: r.left, top: r.top, width: r.width, height: r.height };
-  };
-
   const selectTool = useCallback(
-    (tool: ActiveTool) => {
-      if (tool === activeTool) return;
-
-      if (typeof window !== "undefined") {
-        const nextPath = TOOL_TO_PATH[tool];
-        if (window.location.pathname !== nextPath) {
-          window.history.pushState({ tool }, "", nextPath);
-        }
+    (tool: ActiveTool, how: { angle?: number; instant?: boolean } = {}) => {
+      if (tool === activeTool && !pass) return;
+      const nextPath = TOOL_TO_PATH[tool];
+      if (window.location.pathname !== nextPath) {
+        window.history.pushState({ tool }, "", nextPath);
       }
 
-      const reducedMotion =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-      // Switch page IMMEDIATELY (zero freeze!), while sliding new full-width cassette into the deck
-      if (activeTool !== "home" && tool !== "home" && !reducedMotion) {
-        const fromRect = measureNavRect(activeTool);
-        const toRect = measureNavRect(tool);
-        setSwapState({
-          fromTool: activeTool,
-          toTool: tool,
-          fromNavRect: fromRect,
-          toNavRect: toRect,
-          nonce: Date.now(),
-        });
-        setActiveTool(tool);
-        if (typeof window !== "undefined") {
-          window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-        }
+      const next = { from: activeTool, angle: how.angle ?? 0, nonce: Date.now() };
+      if (activeTool !== "home" && tool !== "home" && tool !== activeTool && !how.instant) {
+        // De pagina wisselt pas als de CD de oude het beeld uit heeft gerold
+        setPass({ tool, ...next });
         return;
       }
-
-      setSwapState(null);
+      setPass(tool !== "home" && how.angle !== undefined ? { tool, ...next } : null);
       setActiveTool(tool);
-      if (typeof window !== "undefined") {
-        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-      }
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     },
-    [activeTool]
+    [activeTool, pass]
   );
 
-  const handleSwapComplete = useCallback(() => {
-    setSwapState(null);
-  }, []);
+  // Alle discs alvast bedrukken, zodat een wissel nooit met een lege CD begint
+  useEffect(() => {
+    if (authState !== "unlocked" || activeTool === "home") return;
+    const id = window.setTimeout(() => ALBUMS.forEach((a) => void pressDisc(a.id)), 400);
+    return () => window.clearTimeout(id);
+  }, [authState, activeTool]);
 
-  // Keyboard shortcuts 1–5 to jump straight between studio cassettes
+  // Keyboard shortcuts 1–5 to jump straight between tools
   useEffect(() => {
     if (authState !== "unlocked") return;
     const toolByKey: Record<string, Exclude<ActiveTool, "home">> = {
@@ -467,7 +461,7 @@ export default function HomePage() {
         return;
       }
       e.preventDefault();
-      selectTool(target);
+      selectTool(target, { instant: true });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -496,16 +490,12 @@ export default function HomePage() {
   if (activeTool === "home") {
     return (
       <>
-        <InteractiveHome
-          presets={presets}
-          onNavigate={(tool) => selectTool(tool)}
-          onOpenPreset={handleLoadPreset}
-        />
+        <InteractiveHome onNavigate={(tool, angle) => selectTool(tool, { angle })} />
 
         {/* Mobiele Bottom Tab Bar (iPhone 13) */}
         <nav
           aria-label="Main navigation"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-[#0d1016]/95 backdrop-blur-lg md:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-ground backdrop-blur-lg md:hidden"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >
           <div className="grid grid-cols-6">
@@ -519,7 +509,7 @@ export default function HomePage() {
                   className="relative flex cursor-pointer flex-col items-center justify-center gap-1 py-2.5 text-slate-400 transition active:text-red-400"
                 >
                   <Icon className="h-5 w-5" />
-                  <span className="text-[10px] font-semibold tracking-tight">
+                  <span className="text-xs font-semibold tracking-tight">
                     {item.mobileLabel}
                   </span>
                 </button>
@@ -534,112 +524,110 @@ export default function HomePage() {
   return (
     <div
       data-tape={activeTool}
-      className="jt-studio-chassis min-h-screen w-full text-[#f5f1ea]"
+      className="jt-studio-chassis min-h-screen w-full text-ink"
     >
-      {swapState && (
-        <TapeSwapTransition
-          key={swapState.nonce}
-          fromTool={swapState.fromTool}
-          toTool={swapState.toTool}
-          fromNavRect={swapState.fromNavRect}
-          toNavRect={swapState.toNavRect}
-          onComplete={handleSwapComplete}
-        />
+      {pass &&
+        (pass.from === "home" ? (
+          <DiscLanding
+            key={pass.nonce}
+            angle={pass.angle}
+            onDone={() => setPass(null)}
+          />
+        ) : (
+          <DiscRoll
+            key={pass.nonce}
+            from={pass.from}
+            to={pass.tool}
+            page={pageRef}
+            onSwap={() => {
+              setActiveTool(pass.tool);
+              window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+            }}
+            onDone={() => setPass(null)}
+          />
+        ))}
+
+      {burnJob && (
+        <Burner key={burnJob.nonce} job={burnJob} onDone={() => setBurnJob(null)} />
       )}
 
-      {/* Anodized studio console navbar */}
-      <header className="sticky top-0 z-40 border-b border-[#f5f1ea]/[0.08] bg-[#0b0a09]/88 backdrop-blur-xl">
-        <div className="relative mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-8">
+      <div className="jt-nav sticky top-0 z-40 bg-ground">
+        <div className="relative flex h-[72px] items-center justify-between px-[clamp(1.1rem,2.6vw,2.5rem)]">
           <button
             type="button"
             onClick={() => selectTool("home")}
-            className="flex shrink-0 cursor-pointer items-end whitespace-nowrap transition-opacity hover:opacity-90"
+            aria-label="J-Tone, back to all CDs"
+            className="cd-brand cursor-pointer"
           >
-            <BrandLogo className="h-[34px] w-auto shrink-0" frameless />
-            <span className="font-display -ml-1.5 mb-[1px] text-[27px] leading-none font-black tracking-[0.04em] text-[#f5f1ea] uppercase">
-              <span className="text-[#d92d20]">-</span>Tone
+            <span className="cd-brand-j">
+              <BrandLogo className="h-[34px] w-auto" frameless />
             </span>
+            <span className="cd-hyphen">-</span>
+            <span>Tone</span>
           </button>
-
-          <div className="flex items-center gap-1">
-            <nav className="hidden items-center gap-1 md:flex">
-              {navItems.map((item) => {
-                const isActive = activeTool === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    ref={(el) => {
-                      navBtnRefs.current[item.id] = el;
-                    }}
-                    type="button"
-                    onClick={() => selectTool(item.id)}
-                    className={`relative flex h-16 cursor-pointer items-center px-3.5 text-[13px] font-bold whitespace-nowrap transition-colors duration-150 focus:outline-none ${
-                      isActive
-                        ? "text-[#f5f1ea]"
-                        : "text-[#989087] hover:text-[#f5f1ea]"
-                    }`}
-                  >
-                    <span>{item.label}</span>
-                    {isActive && (
-                      <span
-                        className="absolute inset-x-0 bottom-0 h-[2px]"
-                        style={{ backgroundColor: "var(--accent-bright)" }}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-            <ThemeToggle />
-          </div>
+          <nav aria-label="Tools" className="cd-nav">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                data-tape={item.id}
+                onClick={() => selectTool(item.id)}
+                aria-current={(pass?.tool ?? activeTool) === item.id ? "page" : undefined}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          <ThemeToggle />
         </div>
-      </header>
+      </div>
 
-      {/* Main studio workspace */}
-      <main className="px-4 pt-5 pb-28 sm:px-8 sm:pt-6 md:pb-14">
+      <Backdrop album={activeTool} />
+      <div
+        ref={pageRef}
+        className="cd-page"
+        data-full={(activeTool === "song-to-amp" && (activeTab === "presets" || !!currentTone)) || undefined}
+      >
+      <CdHeader key={activeTool} tool={activeTool} onBack={() => selectTool("home")}>
+        {activeTool === "song-to-amp" && (
+                  <div className="jt-well inline-flex self-start rounded-lg p-1 sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("generator")}
+                  className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold ${
+                    activeTab === "generator"
+                      ? "bg-raised text-ink shadow-sm ring-1 ring-ink/10"
+                      : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-accent-bright" />
+                  <span>Tone Generator</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-saved-tab=""
+                  onClick={() => setActiveTab("presets")}
+                  className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold ${
+                    activeTab === "presets"
+                      ? "bg-raised text-ink shadow-sm ring-1 ring-ink/10"
+                      : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  <Bookmark className="h-3.5 w-3.5 text-accent-bright" />
+                  <span>Saved Presets</span>
+                  <span className="tabular-nums text-xs text-ink-muted">
+                    {presets.length}
+                  </span>
+                </button>
+              </div>
+        )}
+      </CdHeader>
+
+      <main className="px-4 pt-6 pb-28 sm:px-8 sm:pt-8 md:pb-14">
         <div className="mx-auto max-w-5xl">
           {activeTool === "song-to-amp" ? (
             <>
-              <StudioDeckHeader
-                tool="song-to-amp"
-                title="Tone Match"
-                subtitle="Fender Mustang LT25 settings dialed for your Squier Stratocaster"
-                onEject={() => selectTool("home")}
-                isSwapping={Boolean(swapState)}
-                rightSlot={
-                  <div className="jt-well inline-flex self-start rounded-lg p-1 sm:self-auto">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("generator")}
-                      className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold ${
-                        activeTab === "generator"
-                          ? "bg-[#1d1a16] text-[#f5f1ea] shadow-sm ring-1 ring-[#f5f1ea]/10"
-                          : "text-[#9e968c] hover:text-[#f5f1ea]"
-                      }`}
-                    >
-                      <SlidersHorizontal className="h-3.5 w-3.5 text-[#ef4444]" />
-                      <span>Tone Generator</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("presets")}
-                      className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold ${
-                        activeTab === "presets"
-                          ? "bg-[#1d1a16] text-[#f5f1ea] shadow-sm ring-1 ring-[#f5f1ea]/10"
-                          : "text-[#9e968c] hover:text-[#f5f1ea]"
-                      }`}
-                    >
-                      <Bookmark className="h-3.5 w-3.5 text-[#ef4444]" />
-                      <span>Saved Presets</span>
-                      <span className="font-mono text-[11px] text-[#9e968c] tabular-nums">
-                        {presets.length}
-                      </span>
-                    </button>
-                  </div>
-                }
-              />
-
               {activeTab === "generator" ? (
                 <div className="space-y-10">
                   {/* Open studio input console — no outer box */}
@@ -648,7 +636,7 @@ export default function HomePage() {
                       <div>
                         <label
                           htmlFor="artist-input"
-                          className="mb-1.5 block font-mono text-[11px] font-medium tracking-[0.12em] text-[#9e968c] uppercase"
+                          className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
                         >
                           Artist
                         </label>
@@ -665,7 +653,7 @@ export default function HomePage() {
                       <div>
                         <label
                           htmlFor="song-input"
-                          className="mb-1.5 block font-mono text-[11px] font-medium tracking-[0.12em] text-[#9e968c] uppercase"
+                          className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
                         >
                           Song
                         </label>
@@ -683,7 +671,7 @@ export default function HomePage() {
                     <div>
                       <label
                         htmlFor="extra-instructions-input"
-                        className="mb-1.5 block font-mono text-[11px] font-medium tracking-[0.12em] text-[#9e968c] uppercase"
+                        className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
                       >
                         Extra Instructions (Optional)
                       </label>
@@ -719,6 +707,18 @@ export default function HomePage() {
                     </div>
                   </form>
 
+                  {/* Nog geen nummer: je laatst bewaarde CD's */}
+                  {!currentTone && (
+                    <PresetRow
+                      presets={presets}
+                      onLoad={handleLoadPreset}
+                      onAll={() => {
+                        setActiveTab("presets");
+                        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+                      }}
+                    />
+                  )}
+
                   {/* Amp Cheat Sheet */}
                   {currentTone && (
                     <div ref={cheatSheetRef} className="scroll-mt-24">
@@ -747,38 +747,14 @@ export default function HomePage() {
             </>
           ) : activeTool === "tuner" ? (
             <>
-              <StudioDeckHeader
-                tool="tuner"
-                title="Tuner"
-                subtitle="Real-time pitch detection in Hz, cents meter, and reference strings"
-                onEject={() => selectTool("home")}
-                isSwapping={Boolean(swapState)}
-              />
-
               <ChordRecognizer key="tuner" mode="tuner" />
             </>
           ) : activeTool === "chord-recognizer" ? (
             <>
-              <StudioDeckHeader
-                tool="chord-recognizer"
-                title="Chord Finder"
-                subtitle="Live chord detection and 12-note chroma spectrum via microphone or audio interface"
-                onEject={() => selectTool("home")}
-                isSwapping={Boolean(swapState)}
-              />
-
               <ChordRecognizer key="chords" mode="chords" />
             </>
           ) : activeTool === "fretboard" ? (
             <>
-              <StudioDeckHeader
-                tool="fretboard"
-                title="Fretboard"
-                subtitle="Every scale and chord across the neck with alternate tunings, intervals, and plucked audio"
-                onEject={() => selectTool("home")}
-                isSwapping={Boolean(swapState)}
-              />
-
               <FretboardExplorer
                 key={`fb-${fretboardPreset.nonce}`}
                 initialRoot={fretboardPreset.root}
@@ -787,14 +763,6 @@ export default function HomePage() {
             </>
           ) : activeTool === "jam" ? (
             <>
-              <StudioDeckHeader
-                tool="jam"
-                title="Backing"
-                subtitle="Studio-sampled backing band with live chord switches and matching solo scales"
-                onEject={() => selectTool("home")}
-                isSwapping={Boolean(swapState)}
-              />
-
               <JamProgressions
                 onOpenScaleOnFretboard={(root, scaleId) => {
                   setFretboardPreset((prev) => ({
@@ -808,41 +776,34 @@ export default function HomePage() {
             </>
           ) : (
             <>
-              <StudioDeckHeader
-                tool="looper"
-                title="Looper"
-                subtitle="4-track live tape looper & Riff Vault — record via LT25 USB or mic, overdub in sync, and archive your riffs"
-                onEject={() => selectTool("home")}
-                isSwapping={Boolean(swapState)}
-              />
-
               <FourTrackLooper />
             </>
           )}
 
-          <footer className="mt-12 border-t border-[#f5f1ea]/[0.07] pt-6 text-center font-mono text-[11px] text-[#6f685f]">
+          <footer className="mt-12 border-t border-ink/[0.07] pt-6 text-center tabular-nums text-xs text-ink-dim">
             © {new Date().getFullYear()} J-Tone · Built by Jarne Dupon
           </footer>
         </div>
       </main>
+      </div>
 
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Main navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#f5f1ea]/[0.08] bg-[#0b0a09]/95 backdrop-blur-lg md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/[0.08] bg-ground/95 backdrop-blur-lg md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="grid grid-cols-6">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = activeTool === item.id;
+            const isActive = (pass?.tool ?? activeTool) === item.id;
             return (
               <button
                 key={`mobile-${item.id}`}
                 type="button"
                 onClick={() => selectTool(item.id)}
                 className={`relative flex cursor-pointer flex-col items-center justify-center gap-1 py-2.5 transition-colors ${
-                  isActive ? "" : "text-[#9e968c] active:text-[#f5f1ea]"
+                  isActive ? "" : "text-ink-muted active:text-ink"
                 }`}
                 style={isActive ? { color: "var(--accent-bright)" } : undefined}
               >
@@ -853,7 +814,7 @@ export default function HomePage() {
                   />
                 )}
                 <Icon className="h-5 w-5" />
-                <span className="text-[10px] font-semibold tracking-tight">
+                <span className="text-xs font-semibold tracking-tight">
                   {item.mobileLabel}
                 </span>
               </button>
