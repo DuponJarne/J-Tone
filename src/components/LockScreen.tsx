@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { Loader2, Lock } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
+import { BrandLogo, DiscO } from "@/components/BrandLogo";
 
 interface LockScreenProps {
   onUnlocked: () => void;
@@ -50,8 +50,9 @@ export function LockScreen({ onUnlocked }: LockScreenProps) {
           <div className="jt-well flex h-16 w-16 items-center justify-center rounded-xl p-2">
             <BrandLogo className="h-12 w-12" frameless />
           </div>
-          <h1 className="font-display mt-5 text-2xl font-bold text-ink">
-            J<span className="text-accent">-</span>Tone
+          <h1 aria-label="J-Tone" className="font-display mt-5 text-2xl font-bold text-ink">
+            J<span className="text-accent">-</span>T<DiscO />
+            ne
           </h1>
           <p className="mt-1.5 text-xs text-ink-muted">
             Enter your studio access code to unlock

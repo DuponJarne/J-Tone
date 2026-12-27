@@ -159,6 +159,21 @@ html.light :is(.jt-studio-chassis, .cd-ghost)[data-tape="jam"] {
 [data-tape="jam"] .cd-backdrop .cd-disc {
   opacity: 0.3;
 }
+/* Vastgepakt: de CD komt iets naar voren (scratch.ts) */
+.jt-studio-chassis {
+  touch-action: pan-y pinch-zoom;
+}
+.jt-studio-chassis[data-grab] {
+  cursor: grab;
+}
+.jt-studio-chassis[data-held] {
+  cursor: grabbing;
+  user-select: none;
+}
+.jt-studio-chassis[data-held] > .cd-backdrop .cd-disc {
+  opacity: 0.85;
+  transition-duration: 200ms;
+}
 /* De helft die boven ligt als de disc op zijn kop staat */
 .cd-disc-old {
   clip-path: inset(50% 0 0);
@@ -215,15 +230,7 @@ html.light :is(.jt-studio-chassis, .cd-ghost)[data-tape="jam"] {
   width: 84px;
   font-size: 3px;
 }
-.cd-head h1 {
-  font-family: var(--font-display);
-  font-size: 2rem;
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.045em;
-}
 .cd-head p {
-  margin-top: 0.3rem;
   color: var(--ink-muted);
   font-size: 14px;
   line-height: 1.45;
@@ -258,9 +265,6 @@ html.light :is(.jt-studio-chassis, .cd-ghost)[data-tape="jam"] {
   }
   div.cd-roll > div {
     font-size: 2px;
-  }
-  .cd-head h1 {
-    font-size: 1.6rem;
   }
   .cd-head p,
   .cd-head-slot {

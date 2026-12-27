@@ -28,3 +28,17 @@ export function BrandLogo({
     </>
   );
 }
+
+/** De "o" van Tone: een CD in de kleur van de letters, met een rode kern. */
+export function DiscO() {
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+      className="mr-[0.025em] ml-[-0.035em] inline-block h-[0.61em] w-[0.61em] overflow-visible align-[-0.035em]"
+    >
+      <circle cx="50" cy="50" r="37" fill="none" stroke="currentColor" strokeWidth="26" />
+      <circle cx="50" cy="50" r="18" fill="none" stroke="#e5281c" strokeWidth="14" />
+    </svg>
+  );
+}

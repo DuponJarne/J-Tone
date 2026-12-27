@@ -6,7 +6,6 @@ import {
   Circle,
   Download,
   FolderOpen,
-  Mic,
   Pause,
   Play,
   RefreshCw,
@@ -1025,10 +1024,11 @@ export function FourTrackLooper() {
                   key={m}
                   type="button"
                   disabled={hasAnyRecordedTrack}
+                  aria-pressed={barMode === m}
                   onClick={() => setBarMode(m)}
                   className={`cursor-pointer rounded px-2.5 py-1 font-semibold transition-colors disabled:opacity-45 ${
                     barMode === m
-                      ? "bg-red-700 text-on-accent"
+                      ? "mk-on"
                       : "text-ink-muted hover:text-ink"
                   }`}
                 >
@@ -1108,12 +1108,12 @@ export function FourTrackLooper() {
 
       {/* 2. FOUR TRACKS */}
       <section className="py-6">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="font-display text-sm font-bold tracking-tight text-ink">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-6">
+          <h2 className="mk">
             Tracks
           </h2>
-          <span className="tabular-nums text-xs text-ink-muted">
-            Click a track to arm · Track 1 sets loop length
+          <span className="mk-hint">
+            Click a track to arm it. Track 1 sets the loop length
           </span>
         </div>
 
@@ -1317,12 +1317,12 @@ export function FourTrackLooper() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-red-400" />
-              <h3 className="font-display text-sm font-bold text-ink">
+              <h3 className="mk">
                 Save to Riff Vault
               </h3>
             </div>
             <span className="tabular-nums text-xs text-ink-muted">
-              Stored locally in browser (IndexedDB) + instant .WAV export
+              Saved to all your devices, and downloaded as a WAV
             </span>
           </div>
 
@@ -1368,7 +1368,7 @@ export function FourTrackLooper() {
         <div className="mb-3 flex items-baseline justify-between">
           <div className="flex items-center gap-2">
             <FolderOpen className="h-4 w-4 text-red-400" />
-            <h2 className="font-display text-sm font-bold text-ink">
+            <h2 className="mk">
               Riff Vault
             </h2>
             <span className="tabular-nums text-xs text-ink-muted">
@@ -1391,7 +1391,7 @@ export function FourTrackLooper() {
         </div>
 
         {vaultRiffs.length === 0 ? (
-          <p className="text-xs text-ink-muted">
+          <p className="mk-hint max-w-[60ch]">
             No riffs saved yet. Record a chord progression on Track 1, layer a
             solo on Track 2, and save it here so you never lose an idea.
           </p>
@@ -1483,9 +1483,8 @@ export function FourTrackLooper() {
           <div className="min-w-0 sm:col-span-6">
             <label
               htmlFor="looper-audio-input"
-              className="mb-1.5 flex items-center gap-1.5 tabular-nums text-xs font-semibold text-ink-muted"
+              className="mk mb-2 block"
             >
-              <Mic className="h-3 w-3 text-red-400" />
               <span>Audio Input (LT25 USB or Mic)</span>
             </label>
             <div className="flex min-w-0 items-center gap-2">

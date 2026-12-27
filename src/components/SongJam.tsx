@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
+import { Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
+import { Scribble, WAITING } from "@/components/cd/Scribble";
 import { SongAutocomplete } from "@/components/SongAutocomplete";
 import { BurnedDisc } from "@/components/cd/BurnedDisc";
 import { METERS, type MeterId, formatBar } from "@/lib/jamData";
@@ -92,14 +93,16 @@ export function SongJam({
 
       {picked && (
         <div className="border-t border-ink/10 pt-6" aria-live="polite">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-ink">{picked.song}</h2>
+          <h2 className="mk-big mk">{picked.song}</h2>
           <p className="mt-0.5 text-sm text-ink-muted">{picked.artist}</p>
 
           {loading ? (
-            <p className="mt-4 flex items-center gap-2.5 text-sm text-ink-muted">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              Looking up the chords. This can take half a minute, but only the first time.
-            </p>
+            <div className="mt-5">
+              <Scribble lines={WAITING.chords} label="Looking up the chords" />
+              <p className="mt-2 text-sm text-ink-muted">
+                This can take half a minute, but only the first time.
+              </p>
+            </div>
           ) : editing ? (
             <ChartEditor
               chart={chart ?? blank()}
@@ -122,7 +125,7 @@ export function SongJam({
                     onClick={() => onPart(i)}
                     className={
                       part === i
-                        ? "min-h-10 cursor-pointer rounded-lg border border-transparent bg-red-800 px-3.5 text-sm font-semibold text-on-accent"
+                        ? "mk-on min-h-10 cursor-pointer rounded-lg border px-3.5 text-sm font-semibold"
                         : quiet
                     }
                   >
@@ -310,8 +313,8 @@ function Choice<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <label className="text-xs font-medium text-ink-muted">
-      {label}
+    <label>
+      <span className="mk block">{label}</span>
       <select
         className="jt-input mt-1.5 block h-11 min-w-28 rounded-lg px-3 text-base text-ink sm:text-sm"
         value={value}

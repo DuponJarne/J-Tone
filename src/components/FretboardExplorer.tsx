@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Play, Square, Volume2 } from "lucide-react";
+import { Play, Square } from "lucide-react";
 import {
   CHORDS,
   CHROMATIC_NOTES,
@@ -180,13 +180,14 @@ export function FretboardExplorer({
           <div className="inline-flex rounded-lg border border-white/[0.09] bg-white/[0.02] p-0.5">
             <button
               type="button"
+              aria-pressed={mode === "scale"}
               onClick={() => {
                 clearPlaybackTimers();
                 setMode("scale");
               }}
               className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                 mode === "scale"
-                  ? "bg-red-800 text-on-accent"
+                  ? "mk-on"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -194,13 +195,14 @@ export function FretboardExplorer({
             </button>
             <button
               type="button"
+              aria-pressed={mode === "chord"}
               onClick={() => {
                 clearPlaybackTimers();
                 setMode("chord");
               }}
               className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                 mode === "chord"
-                  ? "bg-red-800 text-on-accent"
+                  ? "mk-on"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -287,7 +289,7 @@ export function FretboardExplorer({
       {/* Formula + Display Toggle + Play */}
       <section className="flex flex-wrap items-center justify-between gap-3 py-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          <h2 className="mk mk-big">
             {headingTitle}
           </h2>
           <div className="mt-2.5 flex flex-wrap items-center gap-4">
@@ -313,10 +315,11 @@ export function FretboardExplorer({
           <div className="inline-flex rounded-lg border border-white/[0.09] bg-white/[0.02] p-0.5">
             <button
               type="button"
+              aria-pressed={displayMode === "notes"}
               onClick={() => setDisplayMode("notes")}
               className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                 displayMode === "notes"
-                  ? "bg-red-800 text-on-accent"
+                  ? "mk-on"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -324,10 +327,11 @@ export function FretboardExplorer({
             </button>
             <button
               type="button"
+              aria-pressed={displayMode === "intervals"}
               onClick={() => setDisplayMode("intervals")}
               className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                 displayMode === "intervals"
-                  ? "bg-red-800 text-on-accent"
+                  ? "mk-on"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -374,8 +378,7 @@ export function FretboardExplorer({
             </span>
           </div>
           <span className="inline-flex items-center gap-2 text-slate-500">
-            <span className="inline-flex items-center gap-1.5">
-              <Volume2 className="h-3.5 w-3.5" />
+            <span className="mk-hint">
               Click any note to hear it
             </span>
             <span className="tabular-nums text-xs text-slate-400 lg:hidden">

@@ -365,11 +365,6 @@ button.pocket {
 }
 
 .wallet-info h2 {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
 .wallet-info dl {

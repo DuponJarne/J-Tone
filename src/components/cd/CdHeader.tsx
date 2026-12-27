@@ -5,6 +5,7 @@ import { ChevronLeft } from "lucide-react";
 import { ALBUMS, AlbumId } from "./albums";
 import { Disc2D } from "./Disc2D";
 import { TURN_MS } from "./DiscRoll";
+import "./marker.css";
 
 interface CdHeaderProps {
   tool: AlbumId;
@@ -14,6 +15,7 @@ interface CdHeaderProps {
 
 export function CdHeader({ tool, onBack, children }: CdHeaderProps) {
   const album = ALBUMS.find((a) => a.id === tool)!;
+  const title = album.heading ?? album.title;
   const spinRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -35,7 +37,16 @@ export function CdHeader({ tool, onBack, children }: CdHeaderProps) {
           <Disc2D ref={spinRef} album={tool} px={240} />
         </div>
         <div className="cd-head-text">
-          <h1>{album.heading ?? album.title}</h1>
+          {/* Elke letter apart, zodat de stift ze een voor een kan schrijven (pen.ts) */}
+          <h1 aria-label={title}>
+            {title.split(" ").map((word) => (
+              <span key={word} aria-hidden="true">
+                {[...word].map((letter, i) => (
+                  <i key={i}>{letter}</i>
+                ))}
+              </span>
+            ))}
+          </h1>
           <p>{album.description}</p>
         </div>
         {children && <div className="cd-head-slot">{children}</div>}

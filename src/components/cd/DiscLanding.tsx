@@ -1,5 +1,6 @@
 "use client";
 
+import { writeTitle } from "./pen";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 /** Straal waarop de 3D-disc van de home stil hangt; hier neemt de CD van de pagina het over. */
@@ -82,6 +83,7 @@ export function DiscLanding({ angle, onDone }: DiscLandingProps) {
       ...[...chassis.querySelectorAll(":scope > .jt-nav, :scope > nav, .cd-head, main")].map((el) =>
         el.animate([{ opacity: 0 }, { opacity: 1 }], fade)
       ),
+      ...writeTitle(chassis, 600),
     ];
     moves.forEach((m) => m.pause());
 

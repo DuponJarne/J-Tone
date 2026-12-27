@@ -56,8 +56,8 @@ export function PresetRow({ presets, onLoad, onAll }: PresetRowProps) {
       aria-labelledby="your-cds"
       style={{ "--tray": image ?? "none" } as CSSProperties}
     >
-      <div className="flex min-h-10 items-center justify-between gap-4">
-        <h3 id="your-cds" className="font-display text-base font-bold tracking-tight text-ink">
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4">
+        <h3 id="your-cds" className="mk">
           Your CDs
         </h3>
         {presets.length > 0 ? (
@@ -68,7 +68,7 @@ export function PresetRow({ presets, onLoad, onAll }: PresetRowProps) {
             </span>
           </button>
         ) : (
-          <p className="text-sm text-ink-muted">Save a tone and its CD lands here</p>
+          <p className="mk-hint">Save a tone and its CD lands here</p>
         )}
       </div>
 

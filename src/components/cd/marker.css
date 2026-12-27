@@ -1,0 +1,219 @@
+/* ---------- Met de stift: titels, kopjes en uitleg geschreven, je keuze omcirkeld ---------- */
+
+.cd-head h1,
+.mk,
+.mk-hint,
+.fifths-info :is(h2, h3),
+.ear-set label > span {
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.cd-head h1 {
+  width: fit-content;
+  font-size: 3.5rem;
+  line-height: 0.85;
+  rotate: -2deg;
+  transform-origin: left;
+}
+.cd-head h1 span {
+  display: inline-block;
+  white-space: nowrap;
+}
+.cd-head h1 span + span {
+  margin-left: 0.22em;
+}
+.cd-head h1 i {
+  display: inline-block;
+  font-style: normal;
+}
+.cd-head p {
+  margin-top: 0.55rem;
+}
+.mk,
+.fifths-info h3,
+.ear-set label > span {
+  width: fit-content;
+  font-size: 23px;
+  line-height: 1.15;
+  rotate: -1.2deg;
+  transform-origin: left;
+}
+.ear-set label > span {
+  font-size: 20px;
+}
+.mk-big,
+.fifths-info h2 {
+  width: fit-content;
+  font-size: 2.75rem;
+  line-height: 1;
+  rotate: -1.2deg;
+  transform-origin: left;
+}
+.mk-hint {
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+/* De stiftlijn is een masker, zodat hij de tekstkleur van het thema volgt */
+.mk-on {
+  position: relative;
+  border-color: transparent;
+  color: var(--ink);
+}
+.mk-on::after {
+  position: absolute;
+  inset: -6px -5px;
+  background: var(--ink);
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' preserveAspectRatio='none'%3E%3Cpath d='M62 5C35 1 6 9 4 30c-2 20 26 27 50 26 26-1 44-12 42-29C94 9 66 3 38 8' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  mask: var(--shape) center / 100% 100% no-repeat;
+  content: "";
+  pointer-events: none;
+}
+.mk-box::after {
+  inset: -4px;
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cpath d='M9 3C60 1 140 4 195 2c3 14 1 38 2 55C140 59 60 56 4 58 1 42 4 20 2 1' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+}
+
+/* Net gekozen: een waaier vanuit het midden volgt de pen. Geen conic-gradient als masker:
+   die liet de eerste klik 0,2 seconde haperen */
+@media (prefers-reduced-motion: no-preference) {
+  .mk-on[data-draw]::after {
+    animation: mk-oval 340ms linear;
+  }
+  .mk-box[data-draw]::after {
+    animation-name: mk-box;
+  }
+}
+@keyframes mk-oval {
+  0% {
+    clip-path: polygon(50% 50%, 65% -20%, 65% -20%, 65% -20%, 65% -20%, 65% -20%, 65% -20%, 65% -20%, 65% -20%, 65% -20%);
+  }
+  12.5% {
+    clip-path: polygon(50% 50%, 65% -20%, -20% -20%, -20% -20%, -20% -20%, -20% -20%, -20% -20%, -20% -20%, -20% -20%, -20% -20%);
+  }
+  25% {
+    clip-path: polygon(50% 50%, 65% -20%, -20% -20%, -20% 50%, -20% 50%, -20% 50%, -20% 50%, -20% 50%, -20% 50%, -20% 50%);
+  }
+  37.5% {
+    clip-path: polygon(50% 50%, 65% -20%, -20% -20%, -20% 50%, -20% 120%, -20% 120%, -20% 120%, -20% 120%, -20% 120%, -20% 120%);
+  }
+  50% {
+    clip-path: polygon(50% 50%, 65% -20%, -20% -20%, -20% 50%, -20% 120%, 50% 120%, 50% 120%, 50% 120%, 50% 120%, 50% 120%);
+  }
+  62.5% {
+    clip-path: polygon(50% 50%, 65% -20%, -20% -20%, -20% 50%, -20% 120%, 50% 120%, 120% 120%, 120% 120%, 120% 120%, 120% 120%);
+  }
+  75% {
+    clip-path: polygon(50% 50%, 65% -20%, -20% -20%, -20% 50%, -20% 120%, 50% 120%, 120% 120%, 120% 50%, 120% 50%, 120% 50%);
+  }
+  87.5% {
+    clip-path: polygon(50% 50%, 65% -20%, -20% -20%, -20% 50%, -20% 120%, 50% 120%, 120% 120%, 120% 50%, 120% -20%, 120% -20%);
+  }
+  100% {
+    clip-path: polygon(50% 50%, 65% -20%, -20% -20%, -20% 50%, -20% 120%, 50% 120%, 120% 120%, 120% 50%, 120% -20%, 30% -20%);
+  }
+}
+@keyframes mk-box {
+  0% {
+    clip-path: polygon(50% 50%, 0% -20%, 0% -20%, 0% -20%, 0% -20%, 0% -20%, 0% -20%, 0% -20%, 0% -20%, 0% -20%, 0% -20%);
+  }
+  11.11% {
+    clip-path: polygon(50% 50%, 0% -20%, 60% -20%, 60% -20%, 60% -20%, 60% -20%, 60% -20%, 60% -20%, 60% -20%, 60% -20%, 60% -20%);
+  }
+  22.22% {
+    clip-path: polygon(50% 50%, 0% -20%, 60% -20%, 120% -20%, 120% -20%, 120% -20%, 120% -20%, 120% -20%, 120% -20%, 120% -20%, 120% -20%);
+  }
+  33.33% {
+    clip-path: polygon(50% 50%, 0% -20%, 60% -20%, 120% -20%, 120% 50%, 120% 50%, 120% 50%, 120% 50%, 120% 50%, 120% 50%, 120% 50%);
+  }
+  44.44% {
+    clip-path: polygon(50% 50%, 0% -20%, 60% -20%, 120% -20%, 120% 50%, 120% 120%, 120% 120%, 120% 120%, 120% 120%, 120% 120%, 120% 120%);
+  }
+  55.56% {
+    clip-path: polygon(50% 50%, 0% -20%, 60% -20%, 120% -20%, 120% 50%, 120% 120%, 50% 120%, 50% 120%, 50% 120%, 50% 120%, 50% 120%);
+  }
+  66.67% {
+    clip-path: polygon(50% 50%, 0% -20%, 60% -20%, 120% -20%, 120% 50%, 120% 120%, 50% 120%, -20% 120%, -20% 120%, -20% 120%, -20% 120%);
+  }
+  77.78% {
+    clip-path: polygon(50% 50%, 0% -20%, 60% -20%, 120% -20%, 120% 50%, 120% 120%, 50% 120%, -20% 120%, -20% 50%, -20% 50%, -20% 50%);
+  }
+  88.89% {
+    clip-path: polygon(50% 50%, 0% -20%, 60% -20%, 120% -20%, 120% 50%, 120% 120%, 50% 120%, -20% 120%, -20% 50%, -20% -20%, -20% -20%);
+  }
+  100% {
+    clip-path: polygon(50% 50%, 0% -20%, 60% -20%, 120% -20%, 120% 50%, 120% 120%, 50% 120%, -20% 120%, -20% 50%, -20% -20%, 0% -20%);
+  }
+}
+
+/* ---------- Schrijven tijdens het wachten ---------- */
+
+.scribble {
+  display: block;
+  min-height: 2.4rem;
+}
+.scribble .mk {
+  position: relative;
+  display: block;
+  padding-bottom: 9px;
+  white-space: pre;
+  animation: scribble-out var(--line) linear both;
+}
+.scribble i {
+  display: inline-block;
+  font-style: normal;
+  animation: scribble-in 120ms linear backwards;
+}
+.scribble svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 10px;
+  overflow: visible;
+  animation: scribble-line 600ms cubic-bezier(0.5, 0, 0.3, 1) backwards;
+}
+.scribble path {
+  fill: none;
+  stroke: var(--accent-bright);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+@keyframes scribble-in {
+  from {
+    clip-path: polygon(-20% -20%, 0% -20%, -40% 120%, -20% 120%);
+  }
+  to {
+    clip-path: polygon(-20% -20%, 170% -20%, 130% 120%, -20% 120%);
+  }
+}
+@keyframes scribble-line {
+  from {
+    clip-path: inset(-50% 100% -50% -5%);
+  }
+  to {
+    clip-path: inset(-50% -5% -50% -5%);
+  }
+}
+@keyframes scribble-out {
+  93% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scribble :is(.mk, i, svg) {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .cd-head h1 {
+    font-size: 2.6rem;
+  }
+}

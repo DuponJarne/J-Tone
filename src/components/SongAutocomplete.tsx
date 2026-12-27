@@ -89,7 +89,7 @@ export function SongAutocomplete({
     <div ref={containerRef} className="relative">
       <label
         htmlFor="song-search-input"
-        className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
+        className="mk mb-2 block"
       >
         {label}
       </label>

@@ -17,6 +17,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import { Scribble, WAITING } from "@/components/cd/Scribble";
 import { settled } from "@/lib/cloudSync";
 import { SYNCED } from "@/lib/syncKeys";
 import { DrumMachine, ElectricPiano, Soundfont } from "smplr";
@@ -1529,7 +1530,7 @@ export function JamProgressions({
               aria-pressed={source === id}
               onClick={() => changeSource(id)}
               className={`min-h-10 cursor-pointer rounded-md px-4 text-sm font-semibold transition-[background-color,color] duration-150 ${
-                source === id ? "bg-red-800 text-on-accent" : "text-slate-400 hover:text-white"
+                source === id ? "mk-on" : "text-slate-400 hover:text-white"
               }`}
             >
               {label}
@@ -1569,7 +1570,7 @@ export function JamProgressions({
 
         {/* Key */}
         <div>
-          <label className="mb-2.5 block text-xs font-medium text-slate-400">
+          <label className="mk mb-2.5 block">
             Key
           </label>
           <div className="flex flex-wrap gap-1.5">
@@ -1577,10 +1578,11 @@ export function JamProgressions({
               <button
                 key={note}
                 type="button"
+                aria-pressed={keyIndex === idx}
                 onClick={() => setKeyIndex(idx)}
                 className={`min-w-[38px] cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-[transform,background-color,border-color,color] duration-150 active:scale-[0.96] ${
                   keyIndex === idx
-                    ? "border-red-600/80 bg-red-800 text-on-accent"
+                    ? "mk-on"
                     : "border-white/[0.08] bg-white/[0.02] text-slate-400 hover:border-white/[0.18] hover:text-white"
                 }`}
               >
@@ -1593,7 +1595,7 @@ export function JamProgressions({
         {/* Style / Progression */}
         {source === "style" && (
         <div>
-          <label className="mb-2.5 block text-xs font-medium text-slate-400">
+          <label className="mk mb-2.5 block">
             Style & groove
           </label>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -1601,10 +1603,11 @@ export function JamProgressions({
               <button
                 key={item.id}
                 type="button"
+                aria-pressed={styleId === item.id}
                 onClick={() => handleStyleChange(item.id)}
                 className={`cursor-pointer rounded-lg border p-3.5 text-left transition-[transform,background-color,border-color] duration-150 active:scale-[0.99] ${
                   styleId === item.id
-                    ? "border-red-600/70 bg-red-800/15"
+                    ? "mk-on mk-box"
                     : "border-white/[0.07] bg-white/[0.02] hover:border-white/[0.16]"
                 }`}
               >
@@ -1633,7 +1636,7 @@ export function JamProgressions({
         {/* Instrument + Transport + Mixer */}
         <div className="space-y-4 pt-2">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="text-xs font-medium text-slate-400">
+            <span className="mk mr-1.5">
               Comping instrument
             </span>
             <div className="inline-flex flex-wrap rounded-lg border border-white/[0.09] bg-white/[0.02] p-0.5">
@@ -1641,10 +1644,11 @@ export function JamProgressions({
                 <button
                   key={inst.id}
                   type="button"
+                  aria-pressed={compInstrument === inst.id}
                   onClick={() => setCompInstrument(inst.id)}
                   className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
                     compInstrument === inst.id
-                      ? "bg-red-800 text-on-accent"
+                      ? "mk-on"
                       : "text-slate-400 hover:text-white"
                   }`}
                 >
@@ -1720,7 +1724,7 @@ export function JamProgressions({
               </button>
 
               <div className="flex items-center gap-3 rounded-lg border border-white/[0.09] bg-white/[0.02] px-3.5 py-2">
-                <span className="text-xs font-medium text-slate-400">Tempo</span>
+                <span className="mk">Tempo</span>
                 <input
                   type="range"
                   aria-label="Tempo"
@@ -1941,10 +1945,7 @@ export function JamProgressions({
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-red-800 px-3.5 py-2 font-sans text-xs font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-red-700 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {isAnalyzingTake ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Analyzing...</span>
-                    </>
+                    "Analyzing..."
                   ) : (
                     <>
                       <Sparkles className="h-3.5 w-3.5" />
@@ -1954,6 +1955,8 @@ export function JamProgressions({
                 </button>
               </div>
             </div>
+
+            {isAnalyzingTake && <Scribble lines={WAITING.take} label="Looking at your take" />}
 
             {coachError && (
               <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
@@ -2073,7 +2076,7 @@ export function JamProgressions({
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-red-400" />
-                    <h4 className="text-sm font-semibold text-white">
+                    <h4 className="mk">
                       {coachFeedback.headline}
                     </h4>
                   </div>
@@ -2191,7 +2194,7 @@ export function JamProgressions({
         )}
 
         <div>
-          <div className="mb-3 flex items-center gap-2 text-xs font-medium text-slate-400">
+          <div className="mk mb-3 flex items-center gap-2">
             <Disc3
               className={`h-4 w-4 text-red-400 ${isPlaying ? "animate-spin" : ""}`}
             />
@@ -2209,7 +2212,7 @@ export function JamProgressions({
               return (
                 <Fragment key={`${style.id}-${idx}`}>
                 {bar.part && (
-                  <h3 className="col-span-full pt-3 text-sm font-semibold text-ink first:pt-0">
+                  <h3 className="mk col-span-full pt-3 first:pt-0">
                     {bar.part}
                   </h3>
                 )}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createTimeline } from "animejs";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
+import { BrandLogo, DiscO } from "@/components/BrandLogo";
 import { ALBUMS, AlbumId } from "@/components/cd/albums";
 import { Callout, PointAt } from "@/components/cd/Callout";
 import { CdNotes } from "@/components/cd/CdNotes";
@@ -264,7 +264,7 @@ export function InteractiveHome({
           </span>
           {["-", "T", "o", "n", "e"].map((ch, i) => (
             <span key={i} data-glyph className={ch === "-" ? "cd-hyphen" : undefined}>
-              {ch}
+              {ch === "o" ? <DiscO /> : ch}
             </span>
           ))}
         </div>

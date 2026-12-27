@@ -388,7 +388,7 @@ export function EarTrainer() {
           </svg>
           <div className="cd-disc-sheen" aria-hidden="true" />
         </div>
-        <p className="mt-4 text-center text-sm text-ink-muted">
+        <p className="mk-hint mt-4 text-center">
           The higher the note, the closer to the edge.
         </p>
       </div>

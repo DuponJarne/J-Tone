@@ -12,7 +12,6 @@ import {
   Music,
   RefreshCw,
   RotateCcw,
-  Volume2,
 } from "lucide-react";
 import {
   ChordResult,
@@ -402,7 +401,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
           <div className="lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
               <div className="flex items-center gap-3">
-                <span className="flex items-center gap-2 font-medium text-slate-300">
+                <span className="mk flex items-center gap-2">
                   <AudioWaveform className="h-4 w-4 text-red-400" />
                   Pitch Meter
                 </span>
@@ -462,9 +461,8 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
               </div>
 
               <p
-                className={`mt-2.5 text-sm font-medium ${
-                  isInTune ? "text-emerald-400" : "text-slate-500"
-                }`}
+                className="mk-hint mt-2.5"
+                style={isInTune ? { color: "var(--accent-bright)" } : undefined}
               >
                 {tuningStatus}
               </p>
@@ -495,7 +493,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
           {/* Right (5 cols): 6 Standard Guitar Strings Reference Rack */}
           <div className="border-t border-white/[0.08] pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
             <label className="mb-4 block">
-              <span className="mb-1.5 block text-sm font-medium text-slate-200">Tuning</span>
+              <span className="mk mb-2 block">Tuning</span>
               <select
                 className="jt-input h-11 w-full rounded-lg px-3 text-base font-semibold"
                 value={tuning.id}
@@ -532,10 +530,10 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                         ? isInTune
                           ? "border-emerald-500/70 bg-emerald-500/15 text-emerald-200"
                           : "border-red-600/70 bg-red-800/20 text-white"
-                        : isPlaying
-                          ? "border-white/40 bg-white/[0.08] text-white"
-                          : onlyString === str.number
-                            ? "border-white/60 bg-white/[0.06] text-white"
+                        : onlyString === str.number
+                          ? "mk-on mk-box"
+                          : isPlaying
+                            ? "border-white/40 bg-white/[0.08] text-white"
                             : "border-white/[0.08] bg-white/[0.02] text-slate-300 hover:border-white/[0.18]"
                     }`}
                   >
@@ -549,8 +547,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                 );
               })}
             </div>
-            <p className="mt-4 flex items-start gap-2 text-sm text-slate-400">
-              <Volume2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="mk-hint mt-4">
               {onlyString
                 ? `Tuning only string ${onlyString}. Tap it again to let the tuner find the string.`
                 : "Tap a string to hear it and tune only that one. Otherwise the tuner finds the closest string."}
@@ -563,7 +560,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
           <div className="lg:col-span-8">
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
               <div className="flex items-center gap-3">
-                <span className="flex items-center gap-2 font-medium text-slate-300">
+                <span className="mk flex items-center gap-2">
                   <Music className="h-4 w-4 text-red-400" />
                   Detected Chord
                 </span>
@@ -616,7 +613,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                     </span>
                   </>
                 ) : (
-                  "Louder notes reach further out"
+                  <span className="mk-hint">Louder notes reach further out</span>
                 )}
               </p>
             </div>
@@ -626,7 +623,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
           {/* Right (4 cols): Recently Played Chords Log */}
           <div className="border-t border-white/[0.08] pt-6 lg:col-span-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
             <div className="mb-4 flex items-center justify-between">
-              <span className="text-xs font-medium text-slate-200">
+              <span className="mk">
                 Recently played
               </span>
               {chordHistory.length > 0 && (
@@ -680,7 +677,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
           <div className="flex-1">
             <label
               htmlFor="audio-input-select"
-              className="mb-1.5 block text-xs font-medium text-slate-400"
+              className="mk mb-2 block"
             >
               Microphone or audio interface
             </label>

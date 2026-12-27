@@ -331,7 +331,7 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display text-sm font-semibold text-ink">
+                <h3 className="mk">
                   Mustang LT25 Direct USB
                 </h3>
                 {connected && (
@@ -528,7 +528,7 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                   <div className="sm:col-span-7">
                     <label
                       htmlFor="lt25-slot-select"
-                      className="mb-1.5 block text-xs font-medium text-slate-400"
+                      className="mk mb-2 block"
                     >
                       Target Amp Slot
                     </label>
@@ -562,9 +562,9 @@ export function Lt25AmpConnect({ tone, knobs }: Lt25AmpConnectProps) {
                   <div className="sm:col-span-5">
                     <label
                       htmlFor="lt25-preset-name"
-                      className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-400"
+                      className="mb-2 flex items-center justify-between"
                     >
-                      <span>Amp Display Name</span>
+                      <span className="mk">Amp Display Name</span>
                       <span className="tabular-nums text-xs text-slate-500">
                         {presetName.slice(0, 16).length}/16
                       </span>

@@ -13,7 +13,7 @@ import {
   Repeat2,
   SlidersHorizontal,
 } from "lucide-react";
-import { BrandLogo } from "@/components/BrandLogo";
+import { BrandLogo, DiscO } from "@/components/BrandLogo";
 import { CheatSheet } from "@/components/CheatSheet";
 import { ChordRecognizer } from "@/components/ChordRecognizer";
 import { FourTrackLooper } from "@/components/FourTrackLooper";
@@ -32,6 +32,8 @@ import { CdHeader } from "@/components/cd/CdHeader";
 import { pressDisc } from "@/components/cd/Disc2D";
 import { PresetRow } from "@/components/cd/PresetRow";
 import { DiscLanding } from "@/components/cd/DiscLanding";
+import { drawPick } from "@/components/cd/pen";
+import { Scribble, WAITING } from "@/components/cd/Scribble";
 import { DiscRoll } from "@/components/cd/DiscRoll";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { deletePreset, loadPresets, savePreset } from "@/lib/storage";
@@ -597,7 +599,10 @@ export default function HomePage() {
               <BrandLogo className="h-[34px] w-auto" frameless />
             </span>
             <span className="cd-hyphen">-</span>
-            <span>Tone</span>
+            <span>
+              T<DiscO />
+              ne
+            </span>
           </button>
           <nav aria-label="Tools" className="cd-nav">
             {navItems.map((item) => (
@@ -620,6 +625,7 @@ export default function HomePage() {
       <div
         ref={pageRef}
         className="cd-page"
+        onClickCapture={drawPick}
         data-full={(activeTool === "song-to-amp" && (activeTab === "presets" || !!currentTone)) || undefined}
       >
       <CdHeader key={activeTool} tool={activeTool} onBack={() => selectTool("home")}>
@@ -627,10 +633,11 @@ export default function HomePage() {
                   <div className="jt-well inline-flex self-start rounded-lg p-1 sm:self-auto">
                 <button
                   type="button"
+                  aria-pressed={activeTab === "generator"}
                   onClick={() => setActiveTab("generator")}
                   className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold ${
                     activeTab === "generator"
-                      ? "bg-raised text-ink shadow-sm ring-1 ring-ink/10"
+                      ? "mk-on"
                       : "text-ink-muted hover:text-ink"
                   }`}
                 >
@@ -641,10 +648,11 @@ export default function HomePage() {
                 <button
                   type="button"
                   data-saved-tab=""
+                  aria-pressed={activeTab === "presets"}
                   onClick={() => setActiveTab("presets")}
                   className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-xs font-semibold ${
                     activeTab === "presets"
-                      ? "bg-raised text-ink shadow-sm ring-1 ring-ink/10"
+                      ? "mk-on"
                       : "text-ink-muted hover:text-ink"
                   }`}
                 >
@@ -670,7 +678,7 @@ export default function HomePage() {
                       <div>
                         <label
                           htmlFor="artist-input"
-                          className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
+                          className="mk mb-2 block"
                         >
                           Artist
                         </label>
@@ -687,7 +695,7 @@ export default function HomePage() {
                       <div>
                         <label
                           htmlFor="song-input"
-                          className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
+                          className="mk mb-2 block"
                         >
                           Song
                         </label>
@@ -705,7 +713,7 @@ export default function HomePage() {
                     <div>
                       <label
                         htmlFor="extra-instructions-input"
-                        className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
+                        className="mk mb-2 block"
                       >
                         Extra Instructions (Optional)
                       </label>
@@ -723,21 +731,15 @@ export default function HomePage() {
                       <p className="text-sm font-medium text-[#f87171]">{error}</p>
                     )}
 
-                    <div className="pt-1">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-4 pt-1">
                       <button
                         type="submit"
                         disabled={isLoading}
                         className="jt-btn-primary jt-btn-press inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md px-6 py-2.5 text-sm font-semibold tracking-tight disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                       >
-                        {isLoading ? (
-                          <>
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                            <span>Dialing LT25...</span>
-                          </>
-                        ) : (
-                          <span>Dial LT25 Settings</span>
-                        )}
+                        {isLoading ? "Dialing LT25..." : "Dial LT25 Settings"}
                       </button>
+                      {isLoading && <Scribble lines={WAITING.tone} label="Looking up the settings" />}
                     </div>
                   </form>
 

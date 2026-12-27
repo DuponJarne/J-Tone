@@ -1,0 +1,106 @@
+/* ---------- Fout adres: een bekraste CD die blijft haperen ---------- */
+
+.lost {
+  display: grid;
+  min-height: 100svh;
+  padding: 1.25rem;
+  color: var(--ink);
+}
+.lost-theme {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+}
+.lost main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem clamp(2rem, 6vw, 5rem);
+  place-content: center;
+  align-items: center;
+}
+.lost .cd-disc {
+  width: min(24rem, 74vw);
+  font-size: 5px;
+  container-type: inline-size;
+}
+.lost-spin {
+  background: linear-gradient(155deg, #f1f1ee, #d5d7d8);
+  mask: radial-gradient(circle closest-side, transparent 38.4%, #000 38.7%);
+  animation: lost-skip 9s infinite;
+}
+.lost-title {
+  position: absolute;
+  inset: 71% 0 auto;
+  color: #14151a;
+  font-family: var(--font-hand);
+  font-size: 11cqw;
+  line-height: 1;
+  text-align: center;
+  rotate: -2deg;
+}
+.lost-spin svg {
+  position: absolute;
+  inset: 0;
+}
+.lost-spin path {
+  fill: none;
+  stroke: #5d6268;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+.lost-spin path:nth-child(even) {
+  stroke: #8b9096;
+  stroke-width: 0.5;
+}
+/* Drie keer terug naar dezelfde plek, dan raakt hij erdoor en draait hij één keer rond */
+@keyframes lost-skip {
+  0% {
+    transform: rotate(-9deg);
+    animation-timing-function: linear;
+  }
+  14% {
+    transform: rotate(7deg);
+    animation-timing-function: step-end;
+  }
+  14.6% {
+    transform: rotate(-5deg);
+    animation-timing-function: linear;
+  }
+  25% {
+    transform: rotate(7deg);
+    animation-timing-function: step-end;
+  }
+  25.6% {
+    transform: rotate(-5deg);
+    animation-timing-function: linear;
+  }
+  36% {
+    transform: rotate(7deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+  100% {
+    transform: rotate(351deg);
+  }
+}
+.lost h1 {
+  max-width: 9ch;
+}
+.lost p {
+  max-width: 34ch;
+  margin: 1rem 0 1.5rem;
+  color: var(--ink-muted);
+}
+.lost a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 1.25rem;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lost-spin {
+    animation: none;
+  }
+}

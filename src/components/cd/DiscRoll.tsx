@@ -3,6 +3,7 @@
 import { RefObject, useEffect, useRef } from "react";
 import type { AlbumId } from "./albums";
 import { Disc2D } from "./Disc2D";
+import { writeTitle } from "./pen";
 import { DRIFT_MS, driftOf, setDrift } from "./DiscLanding";
 
 /** Eén rustige omwenteling van de CD in de kop. */
@@ -151,11 +152,10 @@ export function DiscRoll({ from, to, page, onSwap, onDone }: DiscRollProps) {
         // De pagina staat er al; de CD rolt rustig na en komt een seconde later aan
         const arrive = { duration: 2100, easing: "cubic-bezier(0.3, 0.3, 0.65, 1)" };
         const rest = angleIn(arrive.duration);
-        // De titel verschijnt pas als hij rechts van de CD staat, zodat ze niet over elkaar lopen
-        sheet.querySelectorAll(".cd-head-text > *").forEach((el) =>
-          running.push(
-            el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.72 }, { opacity: 1 }], { duration: 1200 })
-          )
+        // De titel wordt pas geschreven als hij rechts van de CD staat, zodat ze niet over elkaar lopen
+        running.push(...writeTitle(sheet, 850));
+        sheet.querySelectorAll(".cd-head-text > p").forEach((el) =>
+          running.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 340, delay: 1100, fill: "backwards" }))
         );
         run(newSpin.current!, `rotate(${rest - rolled(end.left + size)}deg)`, `rotate(${rest}deg)`, arrive);
         run(newDisc, at(-size, end.top), at(end.left, end.top), arrive).onfinish = () => !gone && cb.current.onDone();

@@ -16,7 +16,7 @@ const inter = Inter({
   display: "swap",
 });
 
-/** Alleen voor de krabbels bij de CD's op de home. */
+/** De stift: krabbels op de home, titels en kopjes op de toolpagina's. */
 const caveatBrush = Caveat_Brush({
   subsets: ["latin"],
   weight: "400",

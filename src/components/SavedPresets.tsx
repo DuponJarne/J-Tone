@@ -207,7 +207,7 @@ export function SavedPresets({ presets, onLoad, onDelete }: SavedPresetsProps) {
 
         {selected ? (
           <section className="wallet-info" aria-label="Selected CD">
-            <h2>{selected.song}</h2>
+            <h2 className="mk mk-big">{selected.song}</h2>
             <p className="mt-1 text-sm text-ink-muted">{selected.artist}</p>
             <dl>
               <dt>Amp</dt>

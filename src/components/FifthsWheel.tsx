@@ -277,7 +277,7 @@ export function FifthsWheel({ onOpenScale, onJam }: FifthsWheelProps) {
             <ChevronRight className="h-5 w-5" />
           </button>
         </div>
-        <p className="mt-3 text-center text-sm text-ink-muted">
+        <p className="mk-hint mt-3 text-center">
           Drag the disc or tap a key. The chords in the window belong together.
         </p>
       </div>

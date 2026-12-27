@@ -9,11 +9,11 @@ import {
   Drum,
   ExternalLink,
   Heart,
-  Loader2,
   Music,
   Save,
   Send,
 } from "lucide-react";
+import { Scribble, WAITING } from "@/components/cd/Scribble";
 import { AmpKnob } from "@/components/AmpKnob";
 import { Lt25AmpConnect } from "@/components/Lt25AmpConnect";
 import { AmpKnobs, ToneSettings } from "@/types/tone";
@@ -470,7 +470,7 @@ export function CheatSheet({
       {/* 2. Physical Rotary Amp Knobs — straight on the open canvas */}
       <section className="jt-sheet-reveal py-8">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-display text-base font-bold tracking-tight text-ink">
+          <h3 className="mk">
             Amp Controls
           </h3>
           <span className="tabular-nums text-xs text-ink-dim">
@@ -512,7 +512,7 @@ export function CheatSheet({
       {/* 3. Open Signal Chain (STOMP → MOD → DELAY → REVERB) */}
       <section className="jt-sheet-reveal py-8">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-display text-base font-bold tracking-tight text-ink">
+          <h3 className="mk">
             Signal Chain
           </h3>
           <span className="tabular-nums text-xs text-ink-dim">
@@ -572,7 +572,7 @@ export function CheatSheet({
       {/* 4. Open Squier Stratocaster Setup */}
       <section className="jt-sheet-reveal py-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-base font-bold tracking-tight text-ink">
+          <h3 className="mk">
             Squier Stratocaster
           </h3>
           <span className="tabular-nums text-xs text-ink-muted">
@@ -611,7 +611,7 @@ export function CheatSheet({
 
       {/* 5. Tone Notes */}
       <section className="jt-sheet-reveal py-8">
-        <h3 className="font-display mb-2 text-base font-bold tracking-tight text-ink">
+        <h3 className="mk mb-2">
           Why these settings
         </h3>
         <p className="max-w-[70ch] text-sm leading-relaxed text-ink-soft">
@@ -624,7 +624,7 @@ export function CheatSheet({
         <div>
           <label
             htmlFor="refine-feedback-input"
-            className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
+            className="mk mb-2 block"
           >
             Refine Tone With AI
           </label>
@@ -647,10 +647,7 @@ export function CheatSheet({
               className="jt-btn-press inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-ink/14 bg-transparent px-4 py-2.5 text-sm font-semibold text-ink hover:border-accent-bright/60 hover:bg-accent-bright/10 disabled:cursor-not-allowed disabled:opacity-45"
             >
               {isRefining ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Refining...</span>
-                </>
+                "Refining..."
               ) : (
                 <>
                   <Send className="h-4 w-4 text-accent-bright" />
@@ -659,12 +656,17 @@ export function CheatSheet({
               )}
             </button>
           </form>
+          {isRefining && (
+            <div className="mt-4">
+              <Scribble lines={WAITING.tone} label="Refining the settings" />
+            </div>
+          )}
         </div>
 
         <div>
           <label
             htmlFor="preset-note"
-            className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
+            className="mk mb-2 block"
           >
             Personal Note (Optional)
           </label>
