@@ -32,8 +32,10 @@ import { CdHeader } from "@/components/cd/CdHeader";
 import { pressDisc } from "@/components/cd/Disc2D";
 import { PresetRow } from "@/components/cd/PresetRow";
 import { DiscLanding } from "@/components/cd/DiscLanding";
+import { prepareStage } from "@/components/cd/stagePool";
 import { drawPick } from "@/components/cd/pen";
 import { Scribble, WAITING } from "@/components/cd/Scribble";
+import { Departure, leavePage } from "@/components/cd/leavePage";
 import { DiscRoll } from "@/components/cd/DiscRoll";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { deletePreset, loadPresets, savePreset } from "@/lib/storage";
@@ -100,6 +102,12 @@ export default function HomePage() {
     angle: number;
     nonce: number;
   } | null>(null);
+  // De pagina die je net verliet voor de home
+  const [arrival, setArrival] = useState<Departure | null>(null);
+  const activeRef = useRef(activeTool);
+  useEffect(() => {
+    activeRef.current = activeTool;
+  }, [activeTool]);
   const pageRef = useRef<HTMLDivElement>(null);
   const cheatSheetRef = useRef<HTMLDivElement | null>(null);
   const [activeTab, setActiveTab] = useState<"generator" | "presets">("generator");
@@ -171,8 +179,11 @@ export default function HomePage() {
     }
 
     const onPopState = () => {
+      const tool = pathToTool(window.location.pathname);
+      const from = activeRef.current;
+      setArrival(tool === "home" && from !== "home" ? leavePage(from) : null);
       setPass(null);
-      setActiveTool(pathToTool(window.location.pathname));
+      setActiveTool(tool);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -449,6 +460,7 @@ export default function HomePage() {
         window.history.pushState({ tool }, "", nextPath);
       }
 
+      setArrival(tool === "home" && activeTool !== "home" ? leavePage(activeTool) : null);
       const next = { from: activeTool, angle: how.angle ?? 0, nonce: Date.now() };
       if (activeTool !== "home" && tool !== "home" && tool !== activeTool && !how.instant) {
         // De pagina wisselt pas als de CD de oude het beeld uit heeft gerold
@@ -466,7 +478,12 @@ export default function HomePage() {
   useEffect(() => {
     if (authState !== "unlocked" || activeTool === "home") return;
     const id = window.setTimeout(() => ALBUMS.forEach((a) => void pressDisc(a.id)), 400);
-    return () => window.clearTimeout(id);
+    // En het 3D-podium, zodat de weg terug naar de home niet hoeft te wachten
+    const later = window.setTimeout(prepareStage, 1500);
+    return () => {
+      window.clearTimeout(id);
+      window.clearTimeout(later);
+    };
   }, [authState, activeTool]);
 
   // Keyboard shortcuts 1–8 to jump straight between tools
@@ -526,7 +543,7 @@ export default function HomePage() {
   if (activeTool === "home") {
     return (
       <>
-        <InteractiveHome onNavigate={(tool, angle) => selectTool(tool, { angle })} />
+        <InteractiveHome arrival={arrival} onNavigate={(tool, angle) => selectTool(tool, { angle })} />
 
         {/* Mobiele Bottom Tab Bar (iPhone 13) */}
         <nav

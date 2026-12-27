@@ -62,6 +62,36 @@ html.light .cd-strat {
   user-select: none;
 }
 
+/* Terug van een pagina: haar kleur en CD achter de 3D, haar inhoud ervoor */
+.cd-leave {
+  z-index: 1;
+  color: var(--ink);
+}
+.cd-leave:has(.cd-backdrop) {
+  z-index: 0;
+}
+/* Zoals onder de navigatiebalk door */
+.cd-leave:has(> .cd-page) {
+  clip-path: inset(72px 0 0);
+}
+.cd-leave .cd-head-disc {
+  visibility: visible;
+}
+.cd-leave-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 72px;
+}
+/* Ook de titel: de GPU leert hier al gekantelde letters met een masker, anders hapert het schieten */
+.cd-home[data-arriving] .cd-foot {
+  opacity: 0.004;
+  transition: none;
+  pointer-events: none;
+}
+.cd-home[data-arriving] .cd-foot :is(.cd-title, .cd-title-wave, .cd-notes p, .cd-open) {
+  transform: perspective(700px) rotateX(8deg);
+}
+
 .cd-top {
   position: absolute;
   inset: 0 0 auto;

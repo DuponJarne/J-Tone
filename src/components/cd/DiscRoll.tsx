@@ -22,7 +22,7 @@ interface DiscRollProps {
 }
 
 /** Stilstaande kopie van de pagina, zodat de oude nog weg kan rollen terwijl de nieuwe er al is. */
-function snapshot(sheet: HTMLElement) {
+export function snapshot(sheet: HTMLElement) {
   const copy = sheet.cloneNode(true) as HTMLElement;
   // Wat je koos en wat er getekend is, zit niet in de HTML zelf
   const selects = copy.querySelectorAll("select");

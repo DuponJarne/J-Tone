@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createTimeline } from "animejs";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BrandLogo, DiscO } from "@/components/BrandLogo";
@@ -12,6 +12,8 @@ import { Inside, PartsAt } from "@/components/cd/Inside";
 import { Backdrop } from "@/components/cd/Backdrop";
 import { Disc2D } from "@/components/cd/Disc2D";
 import type { CdStage } from "@/components/cd/cdStage";
+import { displayFont, keepStage, takeStage } from "@/components/cd/stagePool";
+import { clearPage, Departure } from "@/components/cd/leavePage";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import "./cd/home.css";
 
@@ -29,6 +31,8 @@ export type StudioTool =
 interface InteractiveHomeProps {
   /** `angle`: stand van de 3D-disc die op dat moment het scherm dekt. */
   onNavigate: (tool: StudioTool, angle?: number) => void;
+  /** De pagina waar je vandaan komt: ze schuift weg en haar CD buitelt in zijn doosje. */
+  arrival?: Departure | null;
 }
 
 /** Overleven het wisselen van pagina, niet een herlaad: de intro speelt één keer per bezoek. */
@@ -46,30 +50,73 @@ function loadImage(src: string, patience = 6000) {
   });
 }
 
+/** Wacht tot de frames weer vlot lopen, uiterlijk `most` ms: anders valt het begin van een beweging weg. */
+function calmFrames(most: number) {
+  return new Promise<void>((resolve) => {
+    const began = performance.now();
+    let last = began;
+    let smooth = 0;
+    const look = (now: number) => {
+      smooth = now - last < 30 ? smooth + 1 : 0;
+      last = now;
+      if (smooth < 3 && now - began < most) requestAnimationFrame(look);
+      else resolve();
+    };
+    requestAnimationFrame(look);
+  });
+}
+
 export function InteractiveHome({
   onNavigate,
+  arrival,
 }: InteractiveHomeProps) {
+  const came = useRef(arrival).current;
   // "wait": hoes in beeld, "brand": J-Tone wordt gezet, "ready": alles bruikbaar
   const [phase, setPhase] = useState<"wait" | "brand" | "ready">(
-    introPlayed ? "ready" : "wait"
+    introPlayed || came ? "ready" : "wait"
   );
-  const [active, setActive] = useState(lastAlbum);
+  // Titel en uitleg wachten tot de CD in zijn doosje zit
+  const [arriving, setArriving] = useState(!!came);
+  const behindRef = useRef<HTMLDivElement>(null);
+  const overRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!came || !behindRef.current || !overRef.current) return;
+    behindRef.current.append(came.behind);
+    overRef.current.append(came.page);
+    let clear: (() => void) | undefined;
+    let gone = false;
+    void calmFrames(300).then(() => {
+      if (!gone) clear = clearPage(came);
+    });
+    return () => {
+      gone = true;
+      clear?.();
+      came.behind.remove();
+      came.page.remove();
+    };
+  }, [came]);
+  const [active, setActive] = useState(() => {
+    if (came) lastAlbum = ALBUMS.findIndex((a) => a.id === came.album);
+    return lastAlbum;
+  });
   const [opening, setOpening] = useState(false);
   // Even, onzichtbaar: de reuze-CD van de toolpagina, zodat de GPU hem al kent als je opent
   const [warming, setWarming] = useState(false);
   useEffect(() => {
+    // Kom je van een pagina, dan kent hij hem al
+    if (came) return;
     const on = window.setTimeout(() => setWarming(true), 700);
     const off = window.setTimeout(() => setWarming(false), 2200);
     return () => {
       window.clearTimeout(on);
       window.clearTimeout(off);
     };
-  }, []);
+  }, [came]);
   // Het doosje op de voorgrond ligt open
   const [inside, setInside] = useState(false);
   // Pas voorlezen als je zelf bladert, niet terwijl de stoet vanzelf doorschuift
   const [stepped, setStepped] = useState(false);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<CdStage | null>(null);
   const brandRef = useRef<HTMLDivElement>(null);
   const calloutRef = useRef<PointAt>(null);
@@ -110,7 +157,7 @@ export function InteractiveHome({
     let gone = false;
     let brandTl: { pause: () => unknown } | null = null;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const withIntro = !introPlayed && !still;
+    const withIntro = !introPlayed && !still && !came;
 
     const setBrand = () => {
       if (gone) return;
@@ -159,19 +206,24 @@ export function InteractiveHome({
 
     (async () => {
       try {
-        const family =
-          getComputedStyle(document.documentElement).getPropertyValue("--font-display") ||
-          "sans-serif";
+        const spare = withIntro ? null : await takeStage();
+        const family = displayFont();
         const [{ CdStage }, logo, photo] = await Promise.all([
           import("./cd/cdStage"),
-          loadImage("/logo.png?v=2"),
+          withIntro ? loadImage("/logo.png?v=2") : null,
           withIntro ? loadImage("/images/red-strat-macro.jpg", 2000) : null,
           document.fonts.load(`800 40px ${family}`).catch(() => null),
         ]);
-        const canvas = canvasRef.current;
-        if (gone || !canvas) return;
-        const stage = new CdStage(
-          canvas,
+        const host = hostRef.current;
+        if (gone || !host) {
+          if (spare) keepStage(spare);
+          return;
+        }
+        // De hoes kost een kwart seconde om te tekenen, dus alleen als de intro ook speelt
+        const stage = spare ?? new CdStage({ font: family, sleeve: withIntro ? { logo, photo } : undefined });
+        if (!spare) void stage.warm(false);
+        stage.mount(
+          host,
           {
             onActive: (i) => {
               lastAlbum = i;
@@ -184,11 +236,20 @@ export function InteractiveHome({
             onParts: (at) => partsRef.current?.(at),
             onLeaveInside: pack,
           },
-          { font: family, logo, photo, still, start: lastAlbum }
+          { still, start: lastAlbum }
         );
         stageRef.current = stage;
         if (withIntro) stage.intro();
-        else {
+        else if (came && !still) {
+          introPlayed = true;
+          await calmFrames(300);
+          if (gone) return;
+          stage.arrive(came.disc, () => setArriving(false));
+          // De 3D-CD ligt er nu precies op
+          came.behind
+            .querySelector(".cd-disc")
+            ?.animate([{ opacity: came.disc.opacity }, { opacity: 0 }], { duration: 160, delay: 60, fill: "both" });
+        } else {
           introPlayed = true;
           setPhase("ready");
           stage.enter();
@@ -197,7 +258,10 @@ export function InteractiveHome({
         // Zonder WebGL blijft de home gewoon bruikbaar via de titels en knoppen
         console.error("CD stage unavailable", err);
         introPlayed = true;
-        if (!gone) setPhase("ready");
+        if (!gone) {
+          setPhase("ready");
+          setArriving(false);
+        }
       }
     })();
 
@@ -226,10 +290,10 @@ export function InteractiveHome({
       window.removeEventListener("pointerdown", onPress);
       window.removeEventListener("keydown", onKey);
       brandTl?.pause();
-      stageRef.current?.dispose();
+      if (stageRef.current) keepStage(stageRef.current);
       stageRef.current = null;
     };
-  }, [pack]);
+  }, [pack, came]);
 
   const step = (n: number) => {
     setStepped(true);
@@ -242,6 +306,7 @@ export function InteractiveHome({
   return (
     <div className="cd-home" data-phase={phase} data-opening={opening || undefined}
       data-inside={inside || undefined}
+      data-arriving={arriving || undefined}
     >
       {/* Laat de GPU glans en gat van de platte disc nu al klaarzetten; anders hapert
           de eerste CD die je opent een halve seconde */}
@@ -255,7 +320,9 @@ export function InteractiveHome({
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="cd-strat" src="/images/red-strat-macro.jpg" alt="" fetchPriority="low" />
-      <canvas ref={canvasRef} className="cd-canvas" aria-hidden="true" />
+      <div ref={behindRef} className="contents" />
+      <div ref={hostRef} className="contents" />
+      <div ref={overRef} className="contents" />
 
       <header className="cd-top">
         <div ref={brandRef} className="cd-brand" role="img" aria-label="J-Tone">
@@ -296,8 +363,8 @@ export function InteractiveHome({
       </header>
 
       <section className="cd-foot cd-ui">
-        <CdTitle index={active} show={phase === "ready"} live={stepped} />
-        <CdNotes index={active} show={phase === "ready"}>
+        <CdTitle index={active} show={phase === "ready" && !arriving} live={stepped} />
+        <CdNotes index={active} show={phase === "ready" && !arriving}>
           <p>{album.description}</p>
           <button ref={peekRef} type="button" className="cd-peek" onClick={unpack}>
             Look inside

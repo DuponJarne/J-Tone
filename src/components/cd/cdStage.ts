@@ -76,6 +76,16 @@ export interface StageCallbacks {
   onLeaveInside: () => void;
 }
 
+const SILENT: StageCallbacks = {
+  onActive() {},
+  onPoint() {},
+  onOpen() {},
+  onThrough() {},
+  onIntroDone() {},
+  onParts() {},
+  onLeaveInside() {},
+};
+
 const damp = (a: number, b: number, rate: number, dt: number) =>
   a + (b - a) * (1 - Math.exp(-rate * dt));
 const mod = (n: number, m: number) => ((n % m) + m) % m;
@@ -379,7 +389,10 @@ export class CdStage {
   private wave = new THREE.Group();
   private units: CaseUnit[] = [];
   private debut = new THREE.Group();
-  private debutDisc!: THREE.Mesh;
+  private discX = 0;
+  private discGeo!: THREE.BufferGeometry;
+  private env!: THREE.Texture;
+  private debutDisc: THREE.Mesh | null = null;
   private debutShade!: THREE.MeshBasicMaterial;
   private trash: Array<{ dispose: () => void }> = [];
   private timelines: Array<{ pause: () => unknown }> = [];
@@ -394,6 +407,8 @@ export class CdStage {
   private drag: { id: number; x: number; from: number; v: number; t: number; moved: boolean; touch: boolean } | null = null;
   private hovered: CaseUnit | null = null;
   private opening: { unit: CaseUnit; k: number } | null = null;
+  /** De CD die nog los door het beeld buitelt, op weg naar zijn doosje. */
+  private loose: { unit: CaseUnit; over: boolean; pose: () => void } | null = null;
   private live = false;
   private touched = false;
   private nextDrift = 0;
@@ -420,30 +435,105 @@ export class CdStage {
     timeline: { pause: () => unknown } | null;
   } | null = null;
 
-  constructor(
-    private canvas: HTMLCanvasElement,
-    private cb: StageCallbacks,
-    private opts: { font: string; logo: HTMLImageElement | null; photo: HTMLImageElement | null; still: boolean; start: number },
-  ) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  readonly canvas = document.createElement("canvas");
+  /** De browser heeft de tekening weggegooid, bijvoorbeeld omdat het geheugen op was. */
+  lost = false;
+  private cb: StageCallbacks = SILENT;
+  private still = false;
+  private font: string;
+
+  constructor(opts: {
+    font: string;
+    /** Alleen voor de intro: wat er op de hoes gedrukt staat. */
+    sleeve?: { logo: HTMLImageElement | null; photo: HTMLImageElement | null };
+  }) {
+    this.font = opts.font;
+    this.canvas.className = "cd-canvas";
+    this.canvas.setAttribute("aria-hidden", "true");
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     this.renderer.setClearColor(0x000000, 0);
+    // Nakijken of een shader klopt laat de browser wachten; dat hoeft alleen tijdens het bouwen
+    this.renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
     this.camera.position.z = CAM_Z;
     this.scene.add(this.wave, this.debut);
-    this.pos = this.target = opts.start;
     this.build();
-    this.ro = new ResizeObserver(() => this.resize());
-    this.ro.observe(canvas);
-    this.resize();
-    // Shaders en texturen nu al naar de GPU, zodat de intro niet met een hapering begint
-    this.wave.visible = this.debut.visible = this.debutDisc.visible = true;
-    this.units.forEach((u) => (u.root.position.z = -8));
+    if (opts.sleeve) this.buildDebut(opts.sleeve);
+    this.wave.visible = this.debut.visible = false;
     this.scene.traverse((o) => (o.frustumCulled = false));
-    this.renderer.render(this.scene, this.camera);
-    this.wave.visible = this.debut.visible = this.debutDisc.visible = false;
-    this.renderer.clear();
+    this.ro = new ResizeObserver(() => this.resize());
     this.listen();
+  }
+
+  /** Shaders en texturen naar de GPU, zodat geen enkele beweging met een hapering begint. */
+  async warm(wait = true) {
+    this.units.forEach((u) => (u.root.position.z = -8));
+    const all = [this.wave, this.debut, this.debutDisc].filter((o) => o !== null);
+    all.forEach((o) => (o.visible = true));
+    if (wait) await this.renderer.compileAsync(this.scene, this.camera);
+    this.renderer.render(this.scene, this.camera);
+    all.forEach((o) => (o.visible = false));
+    this.renderer.clear();
+  }
+
+  /** Op de home zetten, met `start` vooraan. */
+  mount(host: HTMLElement, cb: StageCallbacks, opts: { still: boolean; start: number }) {
+    this.cb = cb;
+    this.still = opts.still;
+    this.reset(opts.start);
+    host.append(this.canvas);
+    this.ro.observe(this.canvas);
+    this.resize();
+    cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(this.tick);
+  }
+
+  /** Van het scherm, maar klaar om opnieuw te gebruiken. */
+  park() {
+    cancelAnimationFrame(this.raf);
+    this.timelines.forEach((t) => t.pause());
+    this.ro.disconnect();
+    this.canvas.remove();
+    this.cb = SILENT;
+  }
+
+  /** Alles terug zoals na het bouwen: een geopende CD ligt nog los en doorzichtig. */
+  private reset(start: number) {
+    this.timelines.forEach((t) => t.pause());
+    this.timelines = [];
+    this.pos = this.target = start;
+    this.train = { age: ENTER_S, others: 1 };
+    this.active = -1;
+    this.pointer = { x: 0, y: 0, inside: false };
+    this.tilt = { x: 0, y: 0 };
+    this.drag = this.hovered = this.opening = this.inside = null;
+    this.loose = null;
+    this.live = this.touched = false;
+    this.nextDrift = this.wheelLock = this.last = 0;
+    this.skipIntro = this.skipOpening = null;
+    this.canvas.style.cursor = "grab";
+    this.booklet.removeFromParent();
+    this.booklet.traverse((o) => {
+      if (o instanceof THREE.Mesh) [o.material].flat().forEach((m) => (m.opacity = 1));
+    });
+    this.rims.forEach((r) => r.removeFromParent());
+    this.wave.visible = this.debut.visible = false;
+    if (this.debutDisc) this.debutDisc.visible = false;
+    for (const u of this.units) {
+      this.wave.add(u.root);
+      u.root.add(u.disc);
+      u.root.scale.setScalar(1);
+      u.disc.scale.setScalar(1);
+      u.disc.position.set(this.discX, 0, 0.004);
+      u.disc.rotation.set(0, 0, 0);
+      u.back.position.z = u.front.position.z = u.spine.position.z = 0;
+      u.front.position.y = 0;
+      u.tray.position.z = TRAY_Z;
+      u.hover = 0;
+      this.fade(u, 1);
+      (u.disc.material as THREE.Material).depthTest = true;
+    }
+    this.renderer.clear();
   }
 
   private keep<T extends { dispose: () => void }>(x: T) {
@@ -470,7 +560,7 @@ export class CdStage {
     const spineGeo = this.keep(new THREE.PlaneGeometry(CASE_H - 0.05, CASE_D * 0.72));
     const hitGeo = this.keep(new THREE.BoxGeometry(CASE_W, CASE_H, CASE_D));
     const hitMat = this.keep(new THREE.MeshBasicMaterial({ visible: false }));
-    const { font } = this.opts;
+    const { font } = this;
 
     const art = ALBUMS.map((a) => ({
       disc: this.texture(albumArt(a.id, font)),
@@ -538,10 +628,16 @@ export class CdStage {
       this.rims.push(rim);
     }
 
-    // Titelplaat: een kartonnen hoes met de disc er los in
-    const paint = paintDebut(this.opts.logo, this.opts.photo, font);
+    this.discX = geo.discX;
+    this.discGeo = discGeo;
+    this.env = env.texture;
+  }
+
+  /** Titelplaat: een kartonnen hoes met de disc er los in. */
+  private buildDebut({ logo, photo }: { logo: HTMLImageElement | null; photo: HTMLImageElement | null }) {
+    const { font, discGeo, env: envMap } = this;
+    const paint = paintDebut(logo, photo, font);
     const print = this.texture(paint.cover, true);
-    const envMap = env.texture;
     const face = this.keep(
       new THREE.MeshPhysicalMaterial({
         map: print,
@@ -594,8 +690,7 @@ export class CdStage {
     this.debutDisc = new THREE.Mesh(discGeo, this.keep(discMaterial(this.texture(paint.disc))));
     this.debutDisc.renderOrder = 999;
     this.scene.add(this.debutDisc);
-    this.debut.visible = this.debutDisc.visible = false;
-    this.wave.visible = false;
+    this.debutDisc.visible = false;
   }
 
   private resize() {
@@ -684,13 +779,13 @@ export class CdStage {
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
     this.last = now;
 
-    if (this.live && !this.touched && !this.opts.still && !this.hovered && now > this.nextDrift) {
+    if (this.live && !this.touched && !this.still && !this.hovered && now > this.nextDrift) {
       if (this.nextDrift) this.target += 1;
       this.nextDrift = now + 3600;
     }
-    this.pos = this.opts.still ? this.target : damp(this.pos, this.target, this.drag ? 22 : 6, dt);
+    this.pos = this.still ? this.target : damp(this.pos, this.target, this.drag ? 22 : 6, dt);
 
-    const calm = this.opts.still || (this.opening && !this.inside) ? 0 : 1;
+    const calm = this.still || (this.opening && !this.inside) ? 0 : 1;
     this.tilt.x = damp(this.tilt.x, this.pointer.y * 0.05 * calm, 4, dt);
     this.tilt.y = damp(this.tilt.y, this.pointer.x * 0.08 * calm, 4, dt);
     this.wave.rotation.set(this.tilt.x, this.tilt.y, 0);
@@ -710,6 +805,7 @@ export class CdStage {
         const edge = THREE.MathUtils.smoothstep(COUNT / 2 - Math.abs(d), 0.15, 1.3);
         const entering = 1 - THREE.MathUtils.smoothstep(this.train.age / ENTER_S, 0.55, 1);
         this.fade(u, Math.max(edge, entering) * this.train.others);
+        if (this.loose?.unit === u) this.loose.pose();
       }
       // Van achter naar voor tekenen; binnen een case: bak, rug, disc, deksel
       this.units
@@ -721,7 +817,7 @@ export class CdStage {
           u.back.renderOrder = o;
           u.tray.renderOrder = o + 0.5;
           u.spine.renderOrder = o + 1;
-          u.disc.renderOrder = o + 2;
+          u.disc.renderOrder = this.loose?.unit === u && this.loose.over ? COUNT * 5 + 9 : o + 2;
           u.front.renderOrder = o + 3;
           u.edges.renderOrder = o + 4;
         });
@@ -793,6 +889,7 @@ export class CdStage {
   private listen() {
     const o = { signal: this.abort.signal };
     const c = this.canvas;
+    c.addEventListener("webglcontextlost", () => (this.lost = true), o);
     c.addEventListener("pointermove", (e) => {
       this.track(e);
       const g = this.drag;
@@ -857,7 +954,7 @@ export class CdStage {
 
   enter(delay = 0) {
     this.wave.visible = true;
-    if (this.opts.still) {
+    if (this.still) {
       this.live = true;
       return;
     }
@@ -869,9 +966,91 @@ export class CdStage {
     );
   }
 
+  /**
+   * Terug van een pagina: haar reuze-CD (`from`, in schermpixels) buitelt rechtsonder tot hij
+   * klein genoeg is en landt in zijn doosje, ergens in de stoet die dan net binnenschiet.
+   */
+  arrive(from: { x: number; y: number; r: number; angle: number; opacity: number }, shoot: () => void) {
+    const unit = this.units[mod(Math.round(this.pos), COUNT)];
+    const { root, disc } = unit;
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    const at = (x: number, y: number, r: number) => {
+      const far = this.reach(r);
+      const half = Math.tan(THREE.MathUtils.degToRad(15)) * far;
+      return new THREE.Vector3(((x / w) * 2 - 1) * half * (w / h), (1 - (y / h) * 2) * half, CAM_Z - far);
+    };
+    const big = at(from.x, from.y, from.r);
+    const r = Math.min(h * 0.17, w * 0.24);
+    const corner = at(w - r * 1.5, h - r * 1.9 - (w < 768 ? 76 : 0), r);
+    const home = new THREE.Vector3(this.discX, 0, 0.004);
+    // Recht als hij landt, langs de kortste weg
+    const twist = from.angle > 180 ? from.angle - 360 : from.angle;
+    const v = { show: from.opacity * 0.2, shrink: 0, flip: 0, land: 0 };
+    const skin = disc.material as THREE.ShaderMaterial;
+    const goal = new THREE.Vector3();
+    const goalQ = new THREE.Quaternion();
+    const turn = new THREE.Quaternion();
+    const own = new THREE.Quaternion();
+
+    this.wave.visible = true;
+    this.train.age = 0;
+    this.loose = {
+      unit,
+      over: true,
+      // Na het schikken van de stoet, want het doosje waar hij in moet beweegt zelf ook
+      pose: () => {
+        root.updateWorldMatrix(true, false);
+        root.getWorldQuaternion(goalQ);
+        root.localToWorld(goal.copy(home));
+        disc.position.lerpVectors(big, corner, v.shrink).lerp(goal, v.land);
+        root.worldToLocal(disc.position);
+        turn
+          .setFromEuler(tumbleE.set(v.flip * Math.PI * 2, v.flip * Math.PI * 4, 0))
+          .multiply(own.setFromAxisAngle(Z, -THREE.MathUtils.degToRad(twist * (1 - v.flip))));
+        disc.quaternion.identity().slerp(goalQ, v.land).multiply(turn).premultiply(goalQ.invert());
+        skin.uniforms.uFade.value = v.show;
+        root.visible = true;
+        // Bijna binnen: vanaf nu ligt het deksel er weer overheen
+        const over = v.land < 0.85;
+        skin.depthTest = !over;
+        if (this.loose) this.loose.over = over;
+      },
+    };
+    const land = () => {
+      this.skipOpening = null;
+      this.loose = null;
+      skin.depthTest = true;
+      disc.position.copy(home);
+      disc.rotation.set(0, 0, 0);
+    };
+    const SHOOT = 520;
+    const tl = createTimeline({ onComplete: land })
+      .add(v, { show: 1, duration: 260, ease: "outQuad" }, 0)
+      .add(v, { shrink: 1, duration: 900, ease: "inOutCubic" }, 0)
+      .add(v, { flip: 1, duration: 1400, ease: "inOutSine" }, 0)
+      .call(shoot, SHOOT)
+      .add(v, { land: 1, duration: 620, ease: "inOutCubic" }, 780);
+    this.timelines.push(tl);
+    this.enter(SHOOT);
+    this.skipOpening = () => {
+      this.timelines.forEach((t) => t.pause());
+      this.train.age = ENTER_S;
+      this.live = true;
+      this.nextDrift = performance.now() + 2400;
+      land();
+      shoot();
+    };
+  }
+
+  /** Afstand tot de camera waarop de disc een straal van `r` pixels heeft. */
+  private reach(r: number) {
+    return (DISC_R * this.canvas.clientHeight) / 2 / (Math.tan(THREE.MathUtils.degToRad(15)) * r);
+  }
+
   intro() {
     const s = this.debut;
     const d = this.debutDisc;
+    if (!d) return this.enter();
     const fit = this.portrait ? 1.05 : 1.75;
     s.visible = d.visible = true;
     s.scale.setScalar(fit);
@@ -950,7 +1129,7 @@ export class CdStage {
 
     let art = this.bookletArt.get(album);
     if (!art) {
-      art = this.texture(albumArt(ALBUMS[album].id, this.opts.font), true);
+      art = this.texture(albumArt(ALBUMS[album].id, this.font), true);
       this.bookletArt.set(album, art);
     }
     this.bookletFace.map = art;
@@ -960,7 +1139,7 @@ export class CdStage {
     const v = { come: 0, turn: 0, out: 0, spin: 0 };
     const state = { unit, v, push: [0, 0, 0], focus: -1, closing: false, timeline: null };
     this.inside = state;
-    if (this.opts.still) {
+    if (this.still) {
       Object.assign(v, { come: 1, turn: 1, out: 1 });
       this.train.others = 0;
       return true;
@@ -999,7 +1178,7 @@ export class CdStage {
       this.cb.onParts(null);
       done?.();
     };
-    if (this.opts.still) return finish();
+    if (this.still) return finish();
     this.run(
       createTimeline({ onComplete: finish })
         .add(s.v, { out: 0, duration: 520, ease: "inOutCubic" }, 0)
@@ -1018,7 +1197,7 @@ export class CdStage {
     const { unit: u, v } = s;
     const { root } = u;
     this.arrange(u, mod(u.slot - this.pos + COUNT / 2, COUNT) - COUNT / 2);
-    if (v.out > 0.9 && !s.closing && !this.opts.still) v.spin += dt * 0.45;
+    if (v.out > 0.9 && !s.closing && !this.still) v.spin += dt * 0.45;
 
     // Breed: de lagen lopen van linksvoor naar rechtsachter. Smal: ze liggen boven elkaar.
     const tall = this.portrait;
@@ -1082,7 +1261,7 @@ export class CdStage {
       return this.pack(() => this.open(album, covered));
     }
     if (this.opening && !parts) return;
-    if (this.opts.still || !this.live) return covered();
+    if (this.still || !this.live) return covered();
     if (parts?.closing) return;
     const unit =
       parts?.unit ??
@@ -1112,10 +1291,7 @@ export class CdStage {
     const from = new THREE.Vector3();
     const fromQ = new THREE.Quaternion();
     // Eindigt recht vooruit, precies op de plek en maat waarop DiscLanding het overneemt
-    const { clientWidth: w, clientHeight: h } = this.canvas;
-    const reach =
-      (DISC_R * h) / 2 / (Math.tan(THREE.MathUtils.degToRad(15)) * heldRadius(w, h));
-    const end = new THREE.Vector3(0, 0, CAM_Z - reach);
+    const end = new THREE.Vector3(0, 0, CAM_Z - this.reach(heldRadius(this.canvas.clientWidth, this.canvas.clientHeight)));
     let loose = false;
 
     const pose = () => {
@@ -1186,9 +1362,7 @@ export class CdStage {
   }
 
   dispose() {
-    cancelAnimationFrame(this.raf);
-    this.timelines.forEach((t) => t.pause());
-    this.ro.disconnect();
+    this.park();
     this.abort.abort();
     // Opruimen kost honderden ms; niet terwijl de CD naar zijn plek rolt
     window.setTimeout(() => this.release(), 2600);
