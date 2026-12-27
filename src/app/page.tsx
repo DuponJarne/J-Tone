@@ -32,6 +32,7 @@ import { CdHeader } from "@/components/cd/CdHeader";
 import { pressDisc } from "@/components/cd/Disc2D";
 import { PresetRow } from "@/components/cd/PresetRow";
 import { DiscLanding } from "@/components/cd/DiscLanding";
+import type { Roll } from "@/components/cd/rollOut";
 import { prepareStage } from "@/components/cd/stagePool";
 import { drawPick } from "@/components/cd/pen";
 import { Scribble, WAITING } from "@/components/cd/Scribble";
@@ -97,11 +98,12 @@ export default function HomePage() {
   const [jamSong, setJamSong] = useState<{ artist: string; song: string } | null>(null);
   const [pass, setPass] = useState<{
     tool: Exclude<ActiveTool, "home">;
-    /** Vanwaar je komt; vanaf de home neemt DiscLanding het over van de 3D-disc. */
+    /** Vanwaar je komt; vanaf de home rolt haar CD (`roll`) naar zijn plek. */
     from: ActiveTool;
-    angle: number;
+    roll?: Roll;
     nonce: number;
   } | null>(null);
+  const openCd = useRef<((tool: ActiveTool) => void) | null>(null);
   // De pagina die je net verliet voor de home
   const [arrival, setArrival] = useState<Departure | null>(null);
   const activeRef = useRef(activeTool);
@@ -453,7 +455,7 @@ export default function HomePage() {
   ];
 
   const selectTool = useCallback(
-    (tool: ActiveTool, how: { angle?: number; instant?: boolean } = {}) => {
+    (tool: ActiveTool, how: { roll?: Roll; instant?: boolean } = {}) => {
       if (tool === activeTool && !pass) return;
       const nextPath = TOOL_TO_PATH[tool];
       if (window.location.pathname !== nextPath) {
@@ -461,13 +463,13 @@ export default function HomePage() {
       }
 
       setArrival(tool === "home" && activeTool !== "home" ? leavePage(activeTool) : null);
-      const next = { from: activeTool, angle: how.angle ?? 0, nonce: Date.now() };
+      const next = { from: activeTool, roll: how.roll, nonce: Date.now() };
       if (activeTool !== "home" && tool !== "home" && tool !== activeTool && !how.instant) {
         // De pagina wisselt pas als de CD de oude het beeld uit heeft gerold
         setPass({ tool, ...next });
         return;
       }
-      setPass(tool !== "home" && how.angle !== undefined ? { tool, ...next } : null);
+      setPass(tool !== "home" && how.roll ? { tool, ...next } : null);
       setActiveTool(tool);
       window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
     },
@@ -543,7 +545,7 @@ export default function HomePage() {
   if (activeTool === "home") {
     return (
       <>
-        <InteractiveHome arrival={arrival} onNavigate={(tool, angle) => selectTool(tool, { angle })} />
+        <InteractiveHome arrival={arrival} opener={openCd} onNavigate={(tool, roll) => selectTool(tool, { roll })} />
 
         {/* Mobiele Bottom Tab Bar (iPhone 13) */}
         <nav
@@ -558,7 +560,7 @@ export default function HomePage() {
                 <button
                   key={`home-mobile-${item.id}`}
                   type="button"
-                  onClick={() => selectTool(item.id)}
+                  onClick={() => openCd.current?.(item.id)}
                   className="relative flex cursor-pointer flex-col items-center justify-center gap-1 py-2.5 text-slate-400 transition active:text-red-400"
                 >
                   <Icon className="h-5 w-5" />
@@ -580,10 +582,10 @@ export default function HomePage() {
       className="jt-studio-chassis min-h-screen w-full text-ink"
     >
       {pass &&
-        (pass.from === "home" ? (
+        (pass.from === "home" ? pass.roll && (
           <DiscLanding
             key={pass.nonce}
-            angle={pass.angle}
+            roll={pass.roll}
             onDone={() => setPass(null)}
           />
         ) : (

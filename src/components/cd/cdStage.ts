@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { createTimeline } from "animejs";
 import { ALBUMS } from "./albums";
-import { HELD_SPEED, heldRadius } from "./DiscLanding";
+import { touchdown } from "./rollOut";
 import { albumArt, paintDebut, paintShade, paintSpine, paintTray } from "./covers";
 
 /*
@@ -399,16 +399,16 @@ export class CdStage {
 
   private pos = 0;
   private target = 0;
-  /** `age`: seconden sinds de stoet binnenkomt. */
-  private train = { age: ENTER_S, others: 1 };
+  /** `age`: seconden sinds de stoet binnenkomt. `fold`: hoe ver de rij dichtgeklapt is. */
+  private train = { age: ENTER_S, others: 1, fold: 0 };
   private active = -1;
   private pointer = { x: 0, y: 0, inside: false };
   private tilt = { x: 0, y: 0 };
   private drag: { id: number; x: number; from: number; v: number; t: number; moved: boolean; touch: boolean } | null = null;
   private hovered: CaseUnit | null = null;
   private opening: { unit: CaseUnit; k: number } | null = null;
-  /** De CD die nog los door het beeld buitelt, op weg naar zijn doosje. */
-  private loose: { unit: CaseUnit; over: boolean; pose: () => void } | null = null;
+  /** De CD die los door het beeld buitelt, in of uit zijn doosje. `peek`: hij stak al uit door de muis. */
+  private loose: { unit: CaseUnit; over: boolean; peek?: boolean; pose: () => void } | null = null;
   private live = false;
   private touched = false;
   private nextDrift = 0;
@@ -488,12 +488,37 @@ export class CdStage {
     this.raf = requestAnimationFrame(this.tick);
   }
 
+  /** De rij verhuist mee naar de achtergrond van de toolpagina, waar ze nog moet inklappen. */
+  follow(view: HTMLElement) {
+    this.cb = SILENT;
+    // Vaste maat: de schuifbalk van de pagina mag het beeld niet verspringen
+    const { width, height } = this.renderer.getSize(new THREE.Vector2());
+    Object.assign(this.canvas.style, { width: `${width}px`, height: `${height}px` });
+    view.prepend(this.canvas);
+    cancelAnimationFrame(this.raf);
+    this.raf = requestAnimationFrame(this.tick);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** De rij klapt op haar eigen hoogte dicht, van links naar rechts het beeld uit. */
+  fold() {
+    this.timelines.push(createTimeline().add(this.train, { fold: 1, duration: 950, ease: "inOut(1.6)" }, 0));
+  }
+
+  /** Waar een case dan staat: wie links van de vouw zit, schuift er als een harmonica tegenaan. */
+  private folded(d: number) {
+    if (!this.train.fold) return d;
+    const edge = -6 + 18 * this.train.fold;
+    return d + (0.93 * Math.log1p(Math.exp((edge - d) * 2.2))) / 2.2;
+  }
+
   /** Van het scherm, maar klaar om opnieuw te gebruiken. */
   park() {
     cancelAnimationFrame(this.raf);
     this.timelines.forEach((t) => t.pause());
     this.ro.disconnect();
     this.canvas.remove();
+    this.canvas.style.width = this.canvas.style.height = "";
     this.cb = SILENT;
   }
 
@@ -502,7 +527,7 @@ export class CdStage {
     this.timelines.forEach((t) => t.pause());
     this.timelines = [];
     this.pos = this.target = start;
-    this.train = { age: ENTER_S, others: 1 };
+    this.train = { age: ENTER_S, others: 1, fold: 0 };
     this.active = -1;
     this.pointer = { x: 0, y: 0, inside: false };
     this.tilt = { x: 0, y: 0 };
@@ -531,6 +556,7 @@ export class CdStage {
       u.tray.position.z = TRAY_Z;
       u.hover = 0;
       this.fade(u, 1);
+      u.disc.visible = true;
       (u.disc.material as THREE.Material).depthTest = true;
     }
     this.renderer.clear();
@@ -795,12 +821,13 @@ export class CdStage {
       for (const u of this.units) {
         const d = mod(u.slot - this.pos + COUNT / 2, COUNT) - COUNT / 2;
         u.offset = d;
-        u.hover = damp(u.hover, u === this.hovered ? 1 : 0, 10, dt);
-        if (this.opening?.unit === u) continue;
-        this.arrange(u, d);
+        u.hover = damp(u.hover, u === this.hovered || (this.loose?.unit === u && this.loose.peek) ? 1 : 0, 10, dt);
+        if (this.opening?.unit === u && !this.loose) continue;
+        const at = this.folded(d);
+        this.arrange(u, at);
         // Bij hover komt de disc een stukje uit de case
         u.disc.position.y = u.hover * 0.17;
-        u.disc.rotation.z = -d * 0.55 + u.hover * 0.35;
+        u.disc.rotation.z = -at * 0.55 + u.hover * 0.35;
         // Aan de uiteinden lost de stoet op, behalve terwijl hij binnenkomt
         const edge = THREE.MathUtils.smoothstep(COUNT / 2 - Math.abs(d), 0.15, 1.3);
         const entering = 1 - THREE.MathUtils.smoothstep(this.train.age / ENTER_S, 0.55, 1);
@@ -812,7 +839,7 @@ export class CdStage {
         .map((u) => ({ u, z: u.root.position.z }))
         .sort((a, b) => a.z - b.z)
         .forEach(({ u }, i) => {
-          const o = (this.opening?.unit === u ? COUNT : i) * 5;
+          const o = (this.opening?.unit === u && !this.loose ? COUNT : i) * 5;
           if (this.inside?.unit === u) this.booklet.children.forEach((m) => (m.renderOrder = o + 2.5));
           u.back.renderOrder = o;
           u.tray.renderOrder = o + 0.5;
@@ -974,14 +1001,9 @@ export class CdStage {
     const unit = this.units[mod(Math.round(this.pos), COUNT)];
     const { root, disc } = unit;
     const { clientWidth: w, clientHeight: h } = this.canvas;
-    const at = (x: number, y: number, r: number) => {
-      const far = this.reach(r);
-      const half = Math.tan(THREE.MathUtils.degToRad(15)) * far;
-      return new THREE.Vector3(((x / w) * 2 - 1) * half * (w / h), (1 - (y / h) * 2) * half, CAM_Z - far);
-    };
-    const big = at(from.x, from.y, from.r);
+    const big = this.world(from.x, from.y, from.r);
     const r = Math.min(h * 0.17, w * 0.24);
-    const corner = at(w - r * 1.5, h - r * 1.9 - (w < 768 ? 76 : 0), r);
+    const corner = this.world(w - r * 1.5, h - r * 1.9 - (w < 768 ? 76 : 0), r);
     const home = new THREE.Vector3(this.discX, 0, 0.004);
     // Recht als hij landt, langs de kortste weg
     const twist = from.angle > 180 ? from.angle - 360 : from.angle;
@@ -1045,6 +1067,14 @@ export class CdStage {
   /** Afstand tot de camera waarop de disc een straal van `r` pixels heeft. */
   private reach(r: number) {
     return (DISC_R * this.canvas.clientHeight) / 2 / (Math.tan(THREE.MathUtils.degToRad(15)) * r);
+  }
+
+  /** De plek waar een disc op (x, y) staat met straal `r`, alles in schermpixels. */
+  private world(x: number, y: number, r: number) {
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    const far = this.reach(r);
+    const half = Math.tan(THREE.MathUtils.degToRad(15)) * far;
+    return new THREE.Vector3(((x / w) * 2 - 1) * half * (w / h), (1 - (y / h) * 2) * half, CAM_Z - far);
   }
 
   intro() {
@@ -1248,8 +1278,11 @@ export class CdStage {
     );
   }
 
-  /** Case draait één keer rond terwijl hij naar voren komt, dan komt de disc eruit en groeit hij in het midden. */
-  open(album: number, covered: (angle?: number) => void) {
+  /**
+   * De CD springt bovenaan uit zijn doosje, dat gewoon in de rij blijft staan, en
+   * komt rechts ervan neer op `touchdown`. Daar neemt rollOut het over.
+   */
+  open(album: number, covered: (landed?: boolean) => void) {
     const parts = this.inside;
     if (parts && parts.unit.album !== album) {
       // Eerst dit doosje dicht, dan het andere open; ook dat mag je overslaan
@@ -1261,13 +1294,16 @@ export class CdStage {
       return this.pack(() => this.open(album, covered));
     }
     if (this.opening && !parts) return;
-    if (this.still || !this.live) return covered();
+    // Nog in de intro, of de vorige CD zit nog niet in zijn doosje
+    if (this.still || this.loose || !this.wave.visible) return covered();
     if (parts?.closing) return;
     const unit =
       parts?.unit ??
       this.units
         .filter((u) => u.album === album)
         .sort((a, b) => Math.abs(a.offset) - Math.abs(b.offset))[0];
+    // Steekt hij al uit zijn doosje, dan vertrekt hij vanaf daar en zakt hij niet eerst terug
+    const peek = unit.hover > 0.05;
     this.setHover(null);
     this.canvas.style.cursor = "default";
     this.opening = { unit, k: 0 };
@@ -1277,82 +1313,90 @@ export class CdStage {
     this.inside = null;
     this.cb.onParts(null);
 
-    const root = unit.root;
-    this.scene.attach(root);
-    const p0 = root.position.clone();
-    const q0 = root.quaternion.clone();
-    const p1 = new THREE.Vector3(0, this.portrait ? 0.1 : -0.12, CAM_Z - (this.portrait ? 4.4 : 3.6));
-    const q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.1, 0.22, 0));
-    const home = unit.disc.position.clone();
-    const spin0 = unit.disc.rotation.z;
-    const v = { come: 0, turn: 0, lift: 0, dive: 0, spin: 0, glass: 1 };
-    const up = new THREE.Vector3(0, 1, 0);
-    const flip = new THREE.Quaternion();
+    const { root, disc } = unit;
+    // Staat hij niet vooraan, dan schuift de rij eerst door
+    const wait = !parts && Math.abs(unit.offset) > 0.5 ? 480 : 0;
+    if (!parts) this.target = Math.round(this.pos + unit.offset);
+    const spot = touchdown(this.canvas.clientWidth, this.canvas.clientHeight);
+    const end = this.world(spot.x, spot.y, spot.r);
+    const skin = disc.material as THREE.ShaderMaterial;
+    const v = { dip: 0, tip: 0, lift: 0, fly: 0, spin: 0, glass: 1 };
+    // Twee keer rond, zodat hij rechtop neerkomt
+    const whirl = () => v.spin * Math.PI * 4;
+    const flat = new THREE.Quaternion();
+    const own = new THREE.Quaternion();
     const from = new THREE.Vector3();
     const fromQ = new THREE.Quaternion();
-    // Eindigt recht vooruit, precies op de plek en maat waarop DiscLanding het overneemt
-    const end = new THREE.Vector3(0, 0, CAM_Z - this.reach(heldRadius(this.canvas.clientWidth, this.canvas.clientHeight)));
-    let loose = false;
+    let spin0 = 0;
+    let free = false;
 
+    // Recht door de bovenkant; schuin gaat hij doordat het doosje zelf naar rechts kantelt
+    const slip = () => (disc.position.y += (0.95 - disc.position.y) * v.lift);
     const pose = () => {
-      if (!parts) {
-        root.position.lerpVectors(p0, p1, v.come);
-        root.quaternion.slerpQuaternions(q0, q1, v.come).premultiply(flip.setFromAxisAngle(up, v.turn * Math.PI * 2));
-      }
-      this.fade(unit, v.glass, false);
       if (parts) {
+        this.fade(unit, v.glass, false);
         (unit.edges.material as THREE.Material).opacity = 0;
         this.rims.forEach((r) => ((r.material as THREE.Material).opacity = v.glass * 0.62));
         this.booklet.traverse((o) => {
           if (o instanceof THREE.Mesh) [o.material].flat().forEach((m) => (m.opacity = v.glass));
         });
+        root.visible = true;
+      } else {
+        root.position.y -= v.dip * 0.06 + v.tip * 0.2;
+        root.rotateZ(-0.3 * v.tip);
       }
-      root.visible = true;
-      const spin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), spin0 - v.spin);
-      if (v.dive === 0) {
-        if (parts) return unit.disc.quaternion.copy(spin);
-        unit.disc.position.set(home.x, home.y + v.lift * 0.62, home.z + v.lift * 0.12);
-        unit.disc.quaternion.copy(spin);
+      if (v.fly === 0) {
+        if (!parts) {
+          slip();
+          disc.rotation.z -= whirl();
+        }
         return;
       }
-      if (!loose) {
-        loose = true;
-        this.scene.attach(unit.disc);
-        unit.disc.renderOrder = 999;
-        from.copy(unit.disc.position);
-        fromQ.copy(root.quaternion);
+      if (!free) {
+        free = true;
+        if (!parts) slip();
+        spin0 = mod(disc.rotation.z + Math.PI, Math.PI * 2) - Math.PI;
+        root.updateWorldMatrix(true, false);
+        root.getWorldQuaternion(fromQ);
+        this.scene.attach(disc);
+        if (parts) disc.renderOrder = 999;
+        from.copy(disc.position);
       }
-      unit.disc.position.lerpVectors(from, end, v.dive);
-      unit.disc.quaternion
-        .slerpQuaternions(fromQ, new THREE.Quaternion(), Math.min(1, v.dive * 1.4))
-        .multiply(spin);
+      // Een worp: met de vaart van het floepen nog even door, dan steeds sneller naar de grond
+      const left = v.fly * (1 - v.fly);
+      // Pas voor het deksel langs als hij er helemaal uit is
+      const out = !!parts || v.fly > 0.2;
+      skin.depthTest = !out;
+      if (this.loose) this.loose.over = out;
+      disc.position.lerpVectors(from, end, v.fly);
+      disc.position.x += (end.x - from.x) * 0.35 * left;
+      disc.position.y += (parts ? 1.4 : 2.2) * left;
+      disc.quaternion.slerpQuaternions(fromQ, flat, v.fly).multiply(own.setFromAxisAngle(Z, spin0 * (1 - v.fly) - whirl()));
     };
-    const settings = {
-      onUpdate: pose,
+    // Na het schikken van de rij, want het doosje beweegt daar gewoon in mee
+    if (!parts) this.loose = { unit, over: false, peek, pose };
+    const leap = wait + (peek ? 0 : 210);
+    const JUMP = parts ? 60 : leap + 280;
+    const tl = createTimeline({
+      onUpdate: () => parts && pose(),
       onComplete: () => {
         this.skipOpening = null;
-        covered(THREE.MathUtils.radToDeg(v.spin - spin0));
+        disc.visible = false;
+        covered(true);
       },
-    };
-    // Versnelt tot precies de draaisnelheid waarmee DiscLanding verdergaat
-    const spinUp = (duration: number) => ({
-      spin: (THREE.MathUtils.degToRad(HELD_SPEED) * duration) / 1000 / 1.3,
-      duration,
-      ease: "in(1.3)",
     });
-    const tl = parts
-      ? createTimeline(settings)
-          .add(v, spinUp(900), 0)
-          .add(v, { glass: 0, duration: 320, ease: "outQuad" }, 160)
-          .add(v, { dive: 1, duration: 800, ease: "inOutCubic" }, 100)
-      : createTimeline(settings)
-        .add(this.train, { others: 0, duration: 320, ease: "outQuad" }, 0)
-        .add(v, { come: 1, duration: 760, ease: "outExpo" }, 0)
-        .add(v, { turn: 1, duration: 1150, ease: "inOutSine" }, 0)
-        .add(v, { lift: 1, duration: 380, ease: "outCubic" }, 1100)
-        .add(v, spinUp(2040), 0)
-        .add(v, { glass: 0, duration: 260, ease: "outQuad" }, 1480)
-        .add(v, { dive: 1, duration: 600, ease: "inOutCubic" }, 1440);
+    if (parts) tl.add(v, { glass: 0, duration: 340, ease: "outQuad" }, JUMP + 80);
+    else {
+      // Eerst even door de knieën
+      if (!peek)
+        tl.add(v, { dip: 1, duration: 170, ease: "outQuad" }, wait + 40)
+          .add(v, { dip: 0, duration: 260, ease: "outQuad" }, leap);
+      tl.add(v, { tip: 1, duration: 200, ease: "outQuad" }, leap)
+        .add(v, { lift: 1, duration: 280, ease: "linear" }, leap)
+        .add(v, { tip: 0, duration: 480, ease: "inOutQuad" }, JUMP + 120);
+    }
+    tl.add(v, { fly: 1, duration: 800, ease: "linear" }, JUMP)
+      .add(v, { spin: 1, duration: parts ? 800 : 1080, ease: "out(1.3)" }, parts ? JUMP : leap);
     this.timelines.push(tl);
     this.skipOpening = () => {
       this.skipOpening = null;

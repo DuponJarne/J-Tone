@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { RefObject, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { createTimeline } from "animejs";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BrandLogo, DiscO } from "@/components/BrandLogo";
@@ -13,6 +13,7 @@ import { Backdrop } from "@/components/cd/Backdrop";
 import { Disc2D } from "@/components/cd/Disc2D";
 import type { CdStage } from "@/components/cd/cdStage";
 import { displayFont, keepStage, takeStage } from "@/components/cd/stagePool";
+import { Roll, rollOut } from "@/components/cd/rollOut";
 import { clearPage, Departure } from "@/components/cd/leavePage";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import "./cd/home.css";
@@ -29,8 +30,10 @@ export type StudioTool =
   | "ear";
 
 interface InteractiveHomeProps {
-  /** `angle`: stand van de 3D-disc die op dat moment het scherm dekt. */
-  onNavigate: (tool: StudioTool, angle?: number) => void;
+  /** `roll`: de CD die al over het scherm rolt, op weg naar zijn plek op de pagina. */
+  onNavigate: (tool: StudioTool, roll?: Roll) => void;
+  /** Hiermee opent de tabbalk op gsm een CD met dezelfde animatie. */
+  opener?: RefObject<((tool: StudioTool) => void) | null>;
   /** De pagina waar je vandaan komt: ze schuift weg en haar CD buitelt in zijn doosje. */
   arrival?: Departure | null;
 }
@@ -69,6 +72,7 @@ function calmFrames(most: number) {
 export function InteractiveHome({
   onNavigate,
   arrival,
+  opener,
 }: InteractiveHomeProps) {
   const came = useRef(arrival).current;
   // "wait": hoes in beeld, "brand": J-Tone wordt gezet, "ready": alles bruikbaar
@@ -121,6 +125,7 @@ export function InteractiveHome({
   const brandRef = useRef<HTMLDivElement>(null);
   const calloutRef = useRef<PointAt>(null);
   const partsRef = useRef<PartsAt>(null);
+  const warmRef = useRef<HTMLDivElement>(null);
   const peekRef = useRef<HTMLButtonElement>(null);
 
   const open = useCallback(
@@ -132,10 +137,29 @@ export function InteractiveHome({
       setActive(index);
       setInside(false);
       setOpening(true);
-      stage.open(index, (angle) => onNavigate(album.id, angle));
+      stage.open(index, (landed) => {
+        const print = warmRef.current?.querySelector<HTMLElement>(".cd-disc");
+        if (!landed || !print) return onNavigate(album.id);
+        const roll = rollOut(album.id, print, stage);
+        // Eerst moet hij rollen; de pagina opbouwen houdt de rest even op
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            // Net op dat moment met de terugknop vertrokken
+            if (stageRef.current !== stage) return roll.layer.remove();
+            // De rij verhuist mee en klapt daar pas in
+            stageRef.current = null;
+            onNavigate(album.id, roll);
+          })
+        );
+      });
     },
     [onNavigate]
   );
+
+  useImperativeHandle(opener, () => (tool: StudioTool) => {
+    const index = ALBUMS.findIndex((a) => a.id === tool);
+    if (index >= 0) open(index);
+  }, [open]);
 
   const unpack = () => {
     // Zonder 3D blijft de uitleg gewoon leesbaar
@@ -310,7 +334,7 @@ export function InteractiveHome({
     >
       {/* Laat de GPU glans en gat van de platte disc nu al klaarzetten; anders hapert
           de eerste CD die je opent een halve seconde */}
-      <div className="cd-warm">
+      <div ref={warmRef} className="cd-warm">
         <Disc2D album={ALBUMS[lastAlbum].id} />
       </div>
       {warming && (

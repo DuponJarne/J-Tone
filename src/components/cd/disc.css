@@ -266,6 +266,11 @@ html.light :is(.jt-studio-chassis, .cd-ghost)[data-tape="jam"] {
   div.cd-roll > div {
     font-size: 2px;
   }
+/* Van de home: zo groot als hij op de pagina ligt */
+.cd-roll-out > div {
+  font-size: 22px;
+  will-change: transform;
+}
   .cd-head p,
   .cd-head-slot {
     grid-column: 1 / -1;
@@ -290,6 +295,10 @@ html.light :is(.jt-studio-chassis, .cd-ghost)[data-tape="jam"] {
 .cd-backdrop-view[data-landing] {
   top: 0;
   height: 100vh;
+}
+/* De rij van de home, achter de rollende CD */
+.cd-backdrop-view .cd-canvas {
+  z-index: auto;
 }
 .cd-backdrop-view[data-landing] .cd-disc {
   transition: none;

@@ -39,6 +39,8 @@ export function leavePage(album: AlbumId): Departure | null {
   const opacity = Number(getComputedStyle(disc).opacity);
 
   const back = backdrop.cloneNode(true) as HTMLElement;
+  // Ga je terug terwijl de CD nog rolt, dan staat de vorige home hier nog in
+  back.querySelectorAll(".cd-strat, .cd-canvas").forEach((el) => el.remove());
   const flat = back.querySelector<HTMLElement>(".cd-disc")!;
   const turned = flat.querySelector<HTMLElement>(".cd-disc-spin")!;
   flat.style.opacity = `${opacity}`;

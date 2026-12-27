@@ -5,6 +5,8 @@ import type { CdStage } from "./cdStage";
  * een toolpagina zit: dat van je vorige bezoek aan de home, of een nieuw als je daar niet was.
  */
 let spare: CdStage | null = null;
+/** Klapt nog in op de achtergrond van een pagina en komt daarna terug. */
+let lent = false;
 let making: Promise<void> | null = null;
 
 export const displayFont = () =>
@@ -12,7 +14,7 @@ export const displayFont = () =>
 
 /** Zet er alvast één klaar, zonder de pagina te laten haperen. */
 export function prepareStage() {
-  if (spare || making) return;
+  if (spare || making || lent) return;
   making = (async () => {
     try {
       const font = displayFont();
@@ -42,7 +44,10 @@ export async function takeStage() {
   return stage;
 }
 
+export const lendStage = () => void (lent = true);
+
 export function keepStage(stage: CdStage) {
+  lent = false;
   stage.park();
   if (spare && spare !== stage) spare.dispose();
   spare = stage;

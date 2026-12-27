@@ -46,11 +46,6 @@ html.light .cd-strat {
 .cd-home:not([data-phase="ready"]) .cd-strat {
   opacity: 0;
 }
-.cd-home[data-opening] .cd-strat {
-  opacity: 0;
-  transition-duration: 320ms;
-}
-
 .cd-canvas {
   position: absolute;
   inset: 0;
@@ -189,11 +184,11 @@ html.light .jt-nav .cd-nav button[data-tape="jam"]::after {
   transition: opacity 450ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .cd-home:not([data-phase="ready"]) .cd-ui,
-.cd-home[data-opening] :is(.cd-ui, .cd-brand) {
+.cd-home[data-opening] .cd-foot {
   opacity: 0;
   visibility: hidden;
 }
-.cd-home[data-opening] .cd-ui {
+.cd-home[data-opening] .cd-foot.cd-ui {
   transition-duration: 180ms;
 }
 
@@ -530,11 +525,6 @@ html.light .cd-title-wave[data-tape="jam"] {
 
 /* De tabbalk (mobiel) hoort bij de interface, niet bij de intro */
 .cd-home:not([data-phase="ready"]) ~ nav,
-.cd-home[data-opening] ~ nav {
-  opacity: 0;
-  visibility: hidden;
-}
-
 /* Acht namen naast het logo op een tablet */
 @media (max-width: 960px) {
   .cd-nav {
