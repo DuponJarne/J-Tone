@@ -1,28 +1,7 @@
 import { NextResponse } from "next/server";
 import { isRequestAuthenticated } from "@/lib/auth";
+import { getSupabaseConfig, supabaseHeaders } from "@/lib/supabase";
 import { SavedPreset, ToneSettings } from "@/types/tone";
-
-function getSupabaseConfig() {
-  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
-  const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    process.env.SUPABASE_ANON_KEY?.trim();
-
-  if (!url || !key) return null;
-  return { url, key };
-}
-
-function supabaseHeaders(key: string): Record<string, string> {
-  const headers: Record<string, string> = {
-    apikey: key,
-    "Content-Type": "application/json",
-  };
-  // Alleen legacy JWT-keys (eyJ...) gebruiken Authorization: Bearer; nieuwe sb_secret_ keys gebruiken alleen apikey
-  if (key.startsWith("eyJ")) {
-    headers.Authorization = `Bearer ${key}`;
-  }
-  return headers;
-}
 
 function formatSavedAt() {
   const now = new Date();

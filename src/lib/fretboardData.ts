@@ -180,7 +180,8 @@ export function playPluckedMidi(
   midi: number,
   startTime = ctx.currentTime,
   duration = 0.85,
-  volume = 0.22
+  volume = 0.22,
+  destination: AudioNode = ctx.destination
 ) {
   const freq = midiToFrequency(midi);
   const osc = ctx.createOscillator();
@@ -209,7 +210,7 @@ export function playPluckedMidi(
   subOsc.connect(subGain);
   subGain.connect(filter);
   filter.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(destination);
 
   osc.start(startTime);
   subOsc.start(startTime);

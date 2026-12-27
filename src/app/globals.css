@@ -80,6 +80,14 @@
 [data-tape="looper"] {
   --album: #8a45ff;
 }
+[data-tape="ear"] {
+  --album: #1fd3e8;
+  --on-accent: #00181c;
+}
+[data-tape="fifths"] {
+  --album: #ff5c9d;
+  --on-accent: #22000f;
+}
 :root,
 [data-tape],
 [data-tape] main {

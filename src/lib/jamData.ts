@@ -1,13 +1,49 @@
 import { CHROMATIC_NOTES, playPluckedMidi } from "@/lib/fretboardData";
 
-export type ChordQuality = "maj" | "min" | "7" | "maj7" | "m7";
+export type ChordQuality =
+  | "maj"
+  | "min"
+  | "7"
+  | "maj7"
+  | "m7"
+  | "5"
+  | "sus2"
+  | "sus4"
+  | "dim";
 
-export interface ProgressionBar {
+export interface JamChord {
   /** Halve tonen boven de gekozen toonsoort (0 = I, 5 = IV, 7 = V, etc.) */
   degreeOffset: number;
   quality: ChordQuality;
   roman: string;
+  /** Zoals het geschreven staat, bv. "7#9"; de band speelt de dichtstbijzijnde quality. */
+  suffix?: string;
+  /** Andere basnoot (G/B), ook in halve tonen boven de toonsoort */
+  bassOffset?: number;
 }
+
+export interface ProgressionBar extends JamChord {
+  /** Meerdere akkoorden in één maat, gelijk verdeeld. Het eerste is de maat zelf. */
+  parts?: JamChord[];
+  /** Naam van het stuk (Verse, Chorus) op de eerste maat ervan */
+  part?: string;
+  /** Hoeveelste maat van het stuk, voor crash en fills */
+  inPart?: number;
+}
+
+/** Een maat in achtsten: hoeveel, en hoeveel er in één tel gaan. */
+export interface Meter {
+  steps: number;
+  perBeat: number;
+}
+
+export const METERS = {
+  "4/4": { steps: 8, perBeat: 2 },
+  "3/4": { steps: 6, perBeat: 2 },
+  "6/8": { steps: 6, perBeat: 3 },
+} satisfies Record<string, Meter>;
+
+export type MeterId = keyof typeof METERS;
 
 export interface RecommendedScale {
   label: string;
@@ -23,6 +59,10 @@ export interface JamStyle {
   description: string;
   defaultBpm: number;
   groove: "blues" | "rock" | "pop" | "funk" | "ballad" | "jazz";
+  /** Zonder maatsoort is het 4/4 */
+  meter?: MeterId;
+  /** Schrijf Bb in plaats van A# */
+  flats?: boolean;
   bars: ProgressionBar[];
   recommendedScales: RecommendedScale[];
 }
@@ -33,6 +73,10 @@ export const CHORD_INTERVALS: Record<ChordQuality, number[]> = {
   "7": [0, 4, 7, 10],
   maj7: [0, 4, 7, 11],
   m7: [0, 3, 7, 10],
+  "5": [0, 7],
+  sus2: [0, 2, 7],
+  sus4: [0, 5, 7],
+  dim: [0, 3, 6],
 };
 
 export const CHORD_SUFFIX: Record<ChordQuality, string> = {
@@ -41,6 +85,10 @@ export const CHORD_SUFFIX: Record<ChordQuality, string> = {
   "7": "7",
   maj7: "maj7",
   m7: "m7",
+  "5": "5",
+  sus2: "sus2",
+  sus4: "sus4",
+  dim: "dim",
 };
 
 export const JAM_STYLES: JamStyle[] = [
@@ -219,9 +267,28 @@ export const JAM_STYLES: JamStyle[] = [
   },
 ];
 
-export function formatChordName(keyIndex: number, bar: ProgressionBar): string {
-  const noteClass = (keyIndex + bar.degreeOffset) % 12;
-  return `${CHROMATIC_NOTES[noteClass]}${CHORD_SUFFIX[bar.quality]}`;
+const FLAT_NOTES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+
+export function noteName(noteClass: number, flats = false): string {
+  return (flats ? FLAT_NOTES : CHROMATIC_NOTES)[((noteClass % 12) + 12) % 12];
+}
+
+export function formatChordName(keyIndex: number, chord: JamChord, flats = false): string {
+  const name = noteName(keyIndex + chord.degreeOffset, flats);
+  const bass =
+    chord.bassOffset === undefined ? "" : `/${noteName(keyIndex + chord.bassOffset, flats)}`;
+  return `${name}${chord.suffix ?? CHORD_SUFFIX[chord.quality]}${bass}`;
+}
+
+/** Alle akkoorden van een maat, zoals je ze leest. */
+export function formatBar(keyIndex: number, bar: ProgressionBar, flats = false): string {
+  return (bar.parts ?? [bar]).map((c) => formatChordName(keyIndex, c, flats)).join(" ");
+}
+
+/** Het akkoord dat op deze achtste klinkt. */
+export function chordAt(bar: ProgressionBar, step: number, steps: number): JamChord {
+  if (!bar.parts) return bar;
+  return bar.parts[Math.floor((step * bar.parts.length) / steps)];
 }
 
 /** Synthese van een strakke Kick-drum */

@@ -21,12 +21,12 @@ import {
   SavedRiff,
   applySeamlessLoopFade,
   computeWaveformPeaks,
-  deleteRiffFromVault,
   detectLoopChordsHint,
   loadSavedRiffs,
   mixTracksToWavBlob,
   saveRiffToVault,
 } from "@/lib/riffVaultStorage";
+import { type SyncStatus, removeRiff, syncRiffs } from "@/lib/cloudSync";
 
 interface AudioDeviceOption {
   deviceId: string;
@@ -141,10 +141,17 @@ export function FourTrackLooper() {
     return 0;
   }, [tracks, barMode, bpm]);
 
-  // Load saved riffs from IndexedDB on mount
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("syncing");
+  const shareRiffs = useCallback(() => {
+    setSyncStatus("syncing");
+    void syncRiffs(() => void loadSavedRiffs().then(setVaultRiffs)).then(setSyncStatus);
+  }, []);
+
+  // Eerst wat hier al staat, daarna wat je op een ander toestel opnam
   useEffect(() => {
     void loadSavedRiffs().then(setVaultRiffs);
-  }, []);
+    shareRiffs();
+  }, [shareRiffs]);
 
   // Enumerate audio input devices
   const refreshDevices = useCallback(async () => {
@@ -813,6 +820,7 @@ export function FourTrackLooper() {
 
     await saveRiffToVault(riff);
     setVaultRiffs((prev) => [riff, ...prev]);
+    shareRiffs();
     setJustSaved(true);
     setTimeout(() => setJustSaved(false), 2000);
   };
@@ -895,8 +903,9 @@ export function FourTrackLooper() {
       previewAudioRef.current?.pause();
       setPreviewRiffId(null);
     }
-    await deleteRiffFromVault(id);
+    await removeRiff(id);
     setVaultRiffs((prev) => prev.filter((r) => r.id !== id));
+    shareRiffs();
   };
 
   const activeBarsTotal = barMode > 0 ? barMode : 4;
@@ -1366,8 +1375,18 @@ export function FourTrackLooper() {
               ({vaultRiffs.length})
             </span>
           </div>
-          <span className="tabular-nums text-xs text-ink-dim">
-            Saved loops & ideas
+          <span className="text-xs text-ink-muted" role="status">
+            {syncStatus === "syncing" ? (
+              "Syncing your riffs"
+            ) : syncStatus === "synced" ? (
+              "On all your devices"
+            ) : syncStatus === "local" ? (
+              "Only on this device"
+            ) : (
+              <button type="button" className="cursor-pointer underline underline-offset-4" onClick={shareRiffs}>
+                Not everything synced. Try again
+              </button>
+            )}
           </span>
         </div>
 

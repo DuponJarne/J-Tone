@@ -1,0 +1,201 @@
+/* ---------- Gehoortraining: de riff als putjes op een CD, onder een vaste laser ---------- */
+
+.ear .fifths-disc svg {
+  cursor: default;
+  touch-action: auto;
+}
+/* Altijd een donkere disc, ook in het lichte thema: anders zie je de putjes niet */
+.ear .fifths-edge {
+  fill: color-mix(in oklab, var(--album) 9%, #04090a);
+}
+.ear-groove {
+  fill: none;
+  stroke: #ffffff1f;
+}
+.ear-spin {
+  transform-origin: 240px 240px;
+  transition: transform 500ms cubic-bezier(0.3, 0, 0.15, 1);
+}
+.ear-pit path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--album) 38%, black);
+  stroke-linecap: round;
+  transform: scale(var(--k));
+  transform-origin: 240px 240px;
+  transition: transform 420ms cubic-bezier(0.2, 0.9, 0.25, 1.15), stroke 160ms;
+}
+.ear-pit[data-next] path {
+  stroke: #ffffff8c;
+}
+.ear-pit[data-found] path {
+  stroke: var(--album);
+}
+.ear-pit[data-on] path {
+  stroke: #fff;
+  transition-duration: 420ms, 40ms;
+}
+.ear-pit text {
+  fill: var(--on-accent);
+  font-size: 21px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  animation: fifths-in 180ms 160ms backwards;
+}
+.ear-count {
+  fill: var(--ink);
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.ear-laser {
+  stroke: #ff3b2f;
+  stroke-width: 2;
+  opacity: 0.35;
+  transition: opacity 200ms;
+}
+.ear-laser[data-live] {
+  opacity: 1;
+}
+.ear-tip {
+  fill: #ff3b2f;
+}
+.ear-say {
+  /* De regels wisselen van lengte; wat eronder staat mag niet verspringen */
+  min-height: 9.5rem;
+}
+.ear-say h2 {
+  margin-bottom: 0.6rem;
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
+}
+.ear-say p {
+  max-width: 44ch;
+}
+.ear-say .ear-heard {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.75rem;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+.ear-say .ear-error {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+.ear-btn {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 48px;
+  padding-inline: 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+:is(.ear-btn, .ear-pads button):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ear-pads {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 6px;
+}
+.ear-pads button {
+  min-height: 60px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 17px;
+  cursor: pointer;
+}
+.ear-pads button:active:not(:disabled) {
+  background: var(--album);
+  color: var(--on-accent);
+}
+.ear-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+.ear-line li {
+  display: grid;
+}
+.ear-line b {
+  font-size: 1.25rem;
+}
+.ear-line span {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.ear-level {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+.ear-streak {
+  display: flex;
+  gap: 5px;
+}
+.ear-streak i {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--ink-muted);
+  border-radius: 50%;
+}
+.ear-streak i[data-on] {
+  border-color: var(--album);
+  background: var(--album);
+}
+.ear-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.ear-set label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.ear-set select {
+  max-width: 12rem;
+  height: 44px;
+  padding-inline: 0.75rem;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .ear-btn:hover:not(:disabled),
+  .ear-pads button:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+}
+@media (max-width: 859px) {
+  .ear {
+    gap: 1.25rem;
+  }
+  .ear .fifths-disc {
+    max-width: 19rem;
+  }
+  .ear-say {
+    min-height: 7.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ear-spin,
+  .ear-pit path {
+    transition: none;
+  }
+  .ear-pit text {
+    animation: none;
+  }
+}

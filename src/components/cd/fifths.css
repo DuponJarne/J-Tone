@@ -1,0 +1,282 @@
+/* ---------- Circle of Fifths: een CD die onder een vast venster draait ---------- */
+
+.fifths {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: start;
+}
+.fifths-disc {
+  position: relative;
+  max-width: 32rem;
+  margin-inline: auto;
+}
+.fifths-disc svg {
+  display: block;
+  width: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.fifths-disc[data-dragging] svg {
+  cursor: grabbing;
+}
+.fifths-disc > .cd-disc-sheen {
+  position: absolute;
+  inset: 1%;
+  border-radius: 50%;
+  opacity: 0.45;
+  mask: radial-gradient(circle closest-side, transparent 36%, #000 36.5%);
+  pointer-events: none;
+}
+.fifths-edge {
+  fill: var(--bar);
+  stroke: rgba(230, 235, 242, 0.55);
+  stroke-width: 2;
+}
+.fifths-spin {
+  transition: transform 700ms cubic-bezier(0.5, 0, 0.15, 1);
+}
+svg > .fifths-spin {
+  transform-origin: 240px 240px;
+}
+.fifths-disc[data-dragging] .fifths-spin {
+  transition: none;
+}
+.fifths-key path {
+  fill: color-mix(in oklab, var(--album) 40%, black);
+  transition: fill 400ms;
+}
+.fifths-key text {
+  fill: #ffffffd9;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.fifths-key[data-in] path {
+  fill: var(--album);
+}
+.fifths-key[data-in] text {
+  fill: var(--on-accent);
+  font-weight: 800;
+}
+.fifths-key[data-home] path,
+.fifths-key[data-on] path {
+  fill: #fff;
+}
+.fifths-key[data-on] path {
+  transition-duration: 60ms;
+}
+.fifths-key:is([data-home], [data-on]) text {
+  fill: #14060c;
+}
+@media (hover: hover) {
+  .fifths-key:not([data-in]):hover path {
+    fill: color-mix(in oklab, var(--album) 58%, black);
+  }
+}
+.fifths-window {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.fifths-roman {
+  fill: var(--on-accent);
+  font-size: 14px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+  animation: fifths-in 200ms 480ms backwards;
+}
+.fifths-roman[data-home] {
+  fill: #14060c;
+}
+@keyframes fifths-in {
+  from {
+    opacity: 0;
+  }
+}
+.fifths-hole {
+  fill: var(--bg);
+  stroke: rgba(230, 235, 242, 0.55);
+  stroke-width: 2;
+}
+.fifths-name,
+.fifths-mode {
+  fill: var(--ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.fifths-name {
+  font-family: var(--font-display);
+  font-size: 62px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.fifths-mode {
+  font-size: 17px;
+  font-weight: 500;
+}
+.fifths-pick {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+.fifths-pick button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.fifths-info {
+  display: grid;
+  gap: 2rem;
+}
+.fifths-info h2 {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+.fifths-info h3 {
+  margin-bottom: 0.75rem;
+  font-size: 15px;
+  font-weight: 700;
+}
+.fifths-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0 0.35rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.fifths-chords {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.fifths-chords button {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 0.7rem 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+.fifths-chords b {
+  font-size: 15px;
+}
+.fifths-chords span {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.fifths-chords button[data-on],
+.fifths-chords button[data-on] span {
+  border-color: var(--album);
+  background: var(--album);
+  color: var(--on-accent);
+}
+.fifths-runs li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  font-size: 14px;
+}
+.fifths-runs li + li {
+  margin-top: 4px;
+}
+.fifths-runs button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.fifths-runs li > span {
+  color: var(--ink-muted);
+}
+.fifths-runs b {
+  display: flex;
+  gap: 2px;
+}
+.fifths-runs i {
+  min-width: 2.9em;
+  padding: 0.25rem 0.4rem;
+  border-radius: 5px;
+  font-style: normal;
+  text-align: center;
+}
+.fifths-runs i[data-on] {
+  background: var(--album);
+  color: var(--on-accent);
+}
+.fifths-near li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: center;
+  font-size: 14px;
+}
+.fifths-near button {
+  min-height: 40px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--album);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.fifths-near span {
+  color: var(--ink-muted);
+}
+@media (hover: hover) {
+  :is(.fifths-pick, .fifths-runs) button:hover {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .fifths-chords button:hover {
+    border-color: var(--ink);
+  }
+}
+@media (max-width: 859px) {
+  .fifths {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 479px) {
+  .fifths-chords {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .fifths-runs li {
+    grid-template-columns: 44px 1fr;
+  }
+  .fifths-runs li > b {
+    grid-column: 2;
+    margin: -0.5rem 0 0.5rem -0.4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fifths-spin,
+  .fifths-key path {
+    transition: none;
+  }
+  .fifths-roman {
+    animation: none;
+  }
+}

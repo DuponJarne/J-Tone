@@ -5,6 +5,8 @@ export type AlbumId = Exclude<StudioTool, "home">;
 export interface Album {
   id: AlbumId;
   title: string;
+  /** Volledige naam boven de pagina, als de titel op de home korter moet */
+  heading?: string;
   description: string;
   /** Wat het is, in een paar woorden: het krabbeltje aan de CD op de home. */
   note: string;
@@ -77,12 +79,12 @@ export const ALBUMS: Album[] = [
     title: "Backing",
     note: "a band to solo over",
     description:
-      "Pick a key and a style, then solo over live drums, bass and chords.",
+      "Pick a style or a real song, then solo over live drums, bass and chords.",
     color: "#ece7dc",
     onColor: "#0c0c0c",
     inside: [
       "Drums, bass and chords to solo over, in any key.",
-      "Choose a key and a style, set the tempo and press play.",
+      "Choose a style, or a real song and the band plays its chords. Set the tempo and press play.",
       "Record a take and the coach points out where you rushed or missed a note.",
     ],
   },
@@ -97,6 +99,35 @@ export const ALBUMS: Album[] = [
       "A whole band made of one guitar.",
       "Set the tempo and record a riff. Then stack up to three more on top.",
       "Keep the good ones in your riff vault, or download them as a WAV.",
+    ],
+  },
+  {
+    id: "fifths",
+    title: "Fifths",
+    heading: "Circle of Fifths",
+    note: "which chords fit together",
+    description:
+      "Turn the circle of fifths to any key and see which chords belong to it.",
+    color: "#ff5c9d",
+    onColor: "#22000f",
+    inside: [
+      "The circle of fifths, on a disc you can turn.",
+      "Turn a key to the top. The six chords in the window belong to it, and you can play each one.",
+      "Writing a song? Keys next to each other share all notes but one, so switching between them sounds natural.",
+    ],
+  },
+  {
+    id: "ear",
+    title: "Ear",
+    heading: "Ear Training",
+    note: "play back what you hear",
+    description: "Hear a riff, find it on your guitar, and see the notes you got right.",
+    color: "#1fd3e8",
+    onColor: "#00181c",
+    inside: [
+      "Learn songs by ear, one short riff at a time.",
+      "You hear a chord and a riff. Play it back on your guitar and the disc fills in every note you find.",
+      "Three clean riffs in a row and they get longer, faster and bluer.",
     ],
   },
 ];

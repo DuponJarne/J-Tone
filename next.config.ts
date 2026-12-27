@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
       { source: "/backing", destination: "/" },
       { source: "/jam", destination: "/" },
       { source: "/looper", destination: "/" },
+      { source: "/circle-of-fifths", destination: "/" },
+      { source: "/ear-training", destination: "/" },
     ];
   },
 };

@@ -505,6 +505,17 @@ html.light .cd-title-wave[data-tape="jam"] {
   visibility: hidden;
 }
 
+/* Acht namen naast het logo op een tablet */
+@media (max-width: 960px) {
+  .cd-nav {
+    gap: 0;
+  }
+  .cd-nav button {
+    padding-inline: 0.4rem;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
 @media (max-width: 1100px) {
   .cd-credit {
     display: none;

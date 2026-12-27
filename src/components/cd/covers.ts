@@ -224,12 +224,54 @@ const PAINT: Record<AlbumId, (g: Ctx, font: string) => void> = {
     g.fillRect(0, 676, S, 138);
     title(g, font, "Looper", 748, 128, "#fff");
   },
+
+  // De kwintencirkel zelf, met de akkoorden van G bovenaan verlicht.
+  fifths: (g, font) => {
+    fill(g, "#4a0a28");
+    const keys = ["G", "D", "A", "E", "B", "F#", "Db", "Ab", "Eb", "Bb", "F", "C"];
+    const step = TAU / 12;
+    keys.forEach((key, i) => {
+      const a = -Math.PI / 2 + i * step;
+      const near = i === 0 || i === 1 || i === 11;
+      const gap = 0.02;
+      arc(g, 396, a - step / 2 + gap, a + step / 2 - gap, 142, i === 0 ? "#fff" : near ? "#ff5c9d" : "#8c1d50");
+      arc(g, 268, a - step / 2 + gap * 1.4, a + step / 2 - gap * 1.4, 96, near ? "#ff9cc4" : "#6b1239");
+      g.save();
+      g.translate(C + Math.cos(a) * 396, C + Math.sin(a) * 396);
+      g.rotate(a + Math.PI / 2);
+      g.font = `800 78px ${font}`;
+      g.fillStyle = near ? "#22000f" : "#ffd3e4";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(key, 0, 4);
+      g.restore();
+    });
+    g.fillStyle = "#22000f";
+    g.fillRect(0, 690, S, 138);
+    title(g, font, "Fifths", 762, 128, "#ff5c9d");
+  },
+  // Een riff als putjes op de disc: hoe hoger de noot, hoe dichter bij de rand.
+  ear: (g, font) => {
+    fill(g, "#1fd3e8");
+    for (let r = 214; r <= 454; r += 40) arc(g, r, 0, TAU, 2, "rgba(0,24,28,.28)");
+    const line = [0, 2, 4, 3, 5, 6, 4, 2, 3, 1];
+    const step = TAU / line.length;
+    g.lineCap = "round";
+    line.forEach((lane, i) => {
+      const a = -Math.PI / 2 + i * step;
+      arc(g, 214 + lane * 40, a + 0.1, a + step - 0.12, 32, i % 5 === 4 ? "#fff" : "#00272d");
+    });
+    g.lineCap = "butt";
+    g.fillStyle = "#00272d";
+    g.fillRect(0, 676, S, 152);
+    title(g, font, "Ear", 756, 158, "#1fd3e8");
+  },
 };
 
 export function paintAlbum(id: AlbumId, font: string) {
   const [canvas, g] = sheet();
   PAINT[id](g, font);
-  const light = id === "jam" || id === "fretboard";
+  const light = id === "jam" || id === "fretboard" || id === "ear";
   rimText(
     g,
     font,
@@ -344,37 +386,149 @@ export function paintTray(color: string) {
   return canvas;
 }
 
-/** De titelplaat: hoes en disc van J-Tone zelf. */
-export function paintDebut(logo: HTMLImageElement | null, font: string) {
+/** Sterk genoeg om te zien, onregelmatig genoeg om niet getekend te lijken. */
+function wear(g: Ctx) {
+  // Randen en hoeken zijn wit gesleten, waar het karton door de druk komt
+  g.save();
+  g.lineCap = "round";
+  for (let side = 0; side < 4; side++) {
+    for (let i = 0; i < 90; i++) {
+      // Meer slijtage naar de hoeken toe
+      const near = Math.random() ** 2.4 * (S / 2);
+      const x = Math.random() < 0.5 ? near : S - near;
+      g.strokeStyle = `rgba(240,232,216,${0.1 + Math.random() * 0.4})`;
+      g.lineWidth = 0.8 + Math.random() * 2.4 * (1 - near / S);
+      g.beginPath();
+      g.moveTo(x, Math.random() * 3);
+      g.lineTo(x + 6 + Math.random() * 26, Math.random() * 3);
+      g.stroke();
+    }
+    g.translate(S, 0);
+    g.rotate(Math.PI / 2);
+  }
+  // Lichte kringen waar de disc jarenlang tegen het karton drukte
+  for (let i = 0; i < 260; i++) {
+    const a = Math.random() * TAU;
+    arc(
+      g,
+      486 + Math.random() * 7,
+      a,
+      a + 0.01 + Math.random() * 0.05,
+      0.6 + Math.random() * 1.4,
+      `rgba(240,232,216,${Math.random() * 0.2})`,
+    );
+  }
+  g.restore();
+}
+
+/** Zachte schaduw: donker aan de rand van de hoes, weg naar rechts, boven en onder. */
+export function paintShade() {
+  const [canvas, g] = sheet(128, 256);
+  const across = g.createLinearGradient(0, 0, 128, 0);
+  across.addColorStop(0, "rgba(0,0,0,.75)");
+  across.addColorStop(0.45, "rgba(0,0,0,.6)");
+  across.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = across;
+  g.fillRect(0, 0, 128, 256);
+  return canvas;
+}
+
+const STICKER = { x: 826, y: 190, r: 118 };
+
+/** De titelplaat: kartonnen hoes met de Strat erop, en een disc als een slagplaat. */
+export function paintDebut(
+  logo: HTMLImageElement | null,
+  photo: HTMLImageElement | null,
+  font: string,
+) {
   const [cover, g] = sheet();
-  fill(g, "#b80f0a");
-  const glow = g.createRadialGradient(C, 430, 40, C, 430, 760);
-  glow.addColorStop(0, "#ff4a36");
-  glow.addColorStop(0.45, "#d81a11");
-  glow.addColorStop(1, "#5e0503");
-  g.fillStyle = glow;
-  g.fillRect(0, 0, S, S);
-  dot(g, C, 440, 330, "#0b0202");
-  if (logo) g.drawImage(logo, C - 320, 110, 640, 640);
-  title(g, font, "J-Tone", 890, 190, "#fff");
+  if (photo) {
+    const side = photo.naturalHeight;
+    g.drawImage(photo, side * 0.3, 0, side, side, 0, 0, S, S);
+  } else {
+    const glow = g.createRadialGradient(C, 430, 40, C, 430, 760);
+    glow.addColorStop(0, "#c81d14");
+    glow.addColorStop(1, "#3a0403");
+    g.fillStyle = glow;
+    g.fillRect(0, 0, S, S);
+  }
+  const shade = g.createLinearGradient(0, 560, 0, S);
+  shade.addColorStop(0, "rgba(28,2,2,0)");
+  shade.addColorStop(1, "rgba(28,2,2,.85)");
+  g.fillStyle = shade;
+  g.fillRect(0, 560, S, S - 560);
+  title(g, font, "J-Tone", 872, 292, "#f6efe1");
+  wear(g);
+
+  // Sticker op de folie, met een schaduwrandje omdat hij erop ligt
+  const { x, y, r } = STICKER;
+  g.save();
+  g.shadowColor = "rgba(0,0,0,.55)";
+  g.shadowBlur = 12;
+  g.shadowOffsetY = 5;
+  dot(g, x, y, r, "#f6efe1");
+  g.restore();
+  g.save();
+  g.translate(x, y);
+  g.rotate(-0.16);
+  dot(g, 0, 0, r * 0.7, "#0b0202");
+  if (logo) g.drawImage(logo, -r * 0.68, -r * 0.7, r * 1.36, r * 1.36);
+  g.scale(1.28, 1.28);
+  g.translate(-C, -C);
+  rimText(g, font, "Plug in and turn it up", "#b3150e", -2.72, 78);
+  rimText(g, font, "Play it loud", "#b3150e", 0.95, 78);
+  g.restore();
+
+  // Reliëf: kartonkorrel, de afdruk van de disc en de dikte van de sticker
+  const [relief, b] = sheet();
+  fill(b, "#808080");
+  const press = b.createRadialGradient(C, C, 470, C, C, 500);
+  press.addColorStop(0, "rgba(168,168,168,1)");
+  press.addColorStop(1, "rgba(128,128,128,1)");
+  b.fillStyle = press;
+  b.beginPath();
+  b.arc(C, C, 500, 0, TAU);
+  b.fill();
+  const grain = b.getImageData(0, 0, S, S);
+  for (let i = 0; i < grain.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * 9;
+    for (let k = 0; k < 3; k++) grain.data[i + k] += n;
+  }
+  b.putImageData(grain, 0, 0);
+  dot(b, x, y, r, "#c4c4c4");
 
   const [disc, d] = sheet();
-  fill(d, "#d81a11");
-  d.save();
-  d.translate(C, C);
-  for (let i = 0; i < 48; i++) {
-    d.rotate(TAU / 48);
-    d.fillStyle = i % 2 ? "#0b0202" : "#e5281c";
+  fill(d, "#efe8d8");
+  // Drielaagse rand, zoals het plastic van een slagplaat
+  arc(d, 505, 0, TAU, 14, "#fffaf0");
+  arc(d, 494, 0, TAU, 7, "#15110f");
+  for (let i = 0; i < 11; i++) {
+    const a = (TAU * i) / 11 + 0.12;
+    const sx = C + Math.cos(a) * 456;
+    const sy = C + Math.sin(a) * 456;
+    dot(d, sx, sy + 3, 19, "rgba(60,45,30,.35)");
+    const steel = d.createRadialGradient(sx - 5, sy - 6, 1, sx, sy, 18);
+    steel.addColorStop(0, "#fff");
+    steel.addColorStop(0.5, "#b9b6b1");
+    steel.addColorStop(1, "#6d6963");
+    d.fillStyle = steel;
     d.beginPath();
-    d.moveTo(0, 0);
-    d.arc(0, 0, 512, -TAU / 96, TAU / 96);
+    d.arc(sx, sy, 17, 0, TAU);
     d.fill();
+    d.save();
+    d.translate(sx, sy);
+    d.rotate(i * 1.7);
+    d.fillStyle = "#2b2724";
+    d.fillRect(-10, -2.2, 20, 4.4);
+    d.fillRect(-2.2, -10, 4.4, 20);
+    d.restore();
   }
-  d.restore();
-  dot(d, C, C, 395, "#e5281c");
-  title(d, font, "J-Tone", C + 285, 150, "#fff");
-  title(d, font, "J-Tone", C - 275, 150, "#0b0202");
-  return { cover, disc };
+  title(d, font, "J-Tone", C + 262, 190, "#c8170f");
+  if (logo) {
+    dot(d, C, C - 292, 104, "#0b0202");
+    d.drawImage(logo, C - 101, C - 396, 202, 202);
+  }
+  return { cover, relief, disc };
 }
 
 const pressed = new Map<AlbumId, HTMLCanvasElement>();

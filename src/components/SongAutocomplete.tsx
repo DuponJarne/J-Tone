@@ -11,10 +11,18 @@ interface SongSuggestion {
 }
 
 interface SongAutocompleteProps {
+  label?: string;
+  placeholder?: string;
+  emptyText?: string;
   onSelect: (artist: string, song: string) => void;
 }
 
-export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
+export function SongAutocomplete({
+  label = "Track Lookup",
+  placeholder = "Search any song or artist (e.g. Sultans of Swing, Slow Dancing in a Burning Room)...",
+  emptyText = "No tracks found — enter Artist and Song manually below.",
+  onSelect,
+}: SongAutocompleteProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SongSuggestion[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -72,7 +80,8 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
 
   function handlePick(item: SongSuggestion) {
     onSelect(item.artist, item.song);
-    setQuery(`${item.artist} — ${item.song}`);
+    // Leeg: anders zoekt hij de keuze meteen opnieuw op en klapt de lijst weer open
+    setQuery("");
     setIsOpen(false);
   }
 
@@ -82,7 +91,7 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
         htmlFor="song-search-input"
         className="mb-1.5 block tabular-nums text-xs font-medium text-ink-muted"
       >
-        Track Lookup
+        {label}
       </label>
 
       <div className="relative">
@@ -98,7 +107,7 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
           onKeyDown={(e) => {
             if (e.key === "Escape") setIsOpen(false);
           }}
-          placeholder="Search any song or artist (e.g. Sultans of Swing, Slow Dancing in a Burning Room)..."
+          placeholder={placeholder}
           autoComplete="off"
           className="jt-input w-full rounded-lg py-3 pr-10 pl-10 text-sm"
         />
@@ -128,7 +137,7 @@ export function SongAutocomplete({ onSelect }: SongAutocompleteProps) {
         >
           {results.length === 0 ? (
             <div className="px-4 py-3 text-xs text-ink-muted">
-              No tracks found — enter Artist and Song manually below.
+              {emptyText}
             </div>
           ) : (
             <ul className="divide-y divide-ink/[0.06]">

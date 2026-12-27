@@ -35,7 +35,7 @@ export function CdHeader({ tool, onBack, children }: CdHeaderProps) {
           <Disc2D ref={spinRef} album={tool} px={240} />
         </div>
         <div className="cd-head-text">
-          <h1>{album.title}</h1>
+          <h1>{album.heading ?? album.title}</h1>
           <p>{album.description}</p>
         </div>
         {children && <div className="cd-head-slot">{children}</div>}

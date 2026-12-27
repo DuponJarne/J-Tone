@@ -15,7 +15,7 @@ I built **J-Tone** to make things easier for myself by bringing all the essentia
 - **Chord Recognizer** — 8192-point FFT 12-note chroma analyzer for live chord detection and progression history.
 - **Fretboard Explorer** — Interactive 15-fret guitar neck with 12 scales, 12 chord types, 11 alternate tunings, Notes/Intervals toggle, and clickable plucked guitar audio.
 - **Jam & Backing** — Live Web Audio backing progressions (12-Bar Blues, Classic Rock, Funk, Pop, Ballad, Neo-Soul) across all 12 keys with Tap Tempo, Drums/Bass/Chords toggles, and one-click links to matching solo scales on the Fretboard.
-- **Cloud Sync & Access Lock** — Cross-device preset sync via Supabase (with local fallback) and optional PIN/password protection.
+- **Cloud Sync & Access Lock** — Presets, looked-up chords, ear training level and Riff Vault recordings sync across devices via Supabase (with local fallback). The app creates its own private storage bucket and optional PIN/password protection.
 
 ## Tech Stack
 

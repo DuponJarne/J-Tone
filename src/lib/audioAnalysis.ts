@@ -19,23 +19,6 @@ export const NOTE_NAMES = [
   "B",
 ] as const;
 
-export interface StandardString {
-  label: string;
-  note: string;
-  octave: number;
-  frequency: number;
-  stringNumber: number;
-}
-
-export const STANDARD_GUITAR_STRINGS: StandardString[] = [
-  { label: "E2", note: "E", octave: 2, frequency: 82.41, stringNumber: 6 },
-  { label: "A2", note: "A", octave: 2, frequency: 110.0, stringNumber: 5 },
-  { label: "D3", note: "D", octave: 3, frequency: 146.83, stringNumber: 4 },
-  { label: "G3", note: "G", octave: 3, frequency: 196.0, stringNumber: 3 },
-  { label: "B3", note: "B", octave: 3, frequency: 246.94, stringNumber: 2 },
-  { label: "E4", note: "E", octave: 4, frequency: 329.63, stringNumber: 1 },
-];
-
 export interface PitchResult {
   frequency: number;
   note: string;
@@ -74,7 +57,9 @@ export function detectPitch(
   buffer: Float32Array,
   sampleRate: number,
   minRms = 0.006,
-  minClarity = 0.58
+  minClarity = 0.58,
+  /** Lager voor stemmingen als Drop C, waar de dikste snaar 65 Hz is */
+  minHz = 65
 ): PitchResult | null {
   const size = buffer.length;
 
@@ -96,7 +81,7 @@ export function detectPitch(
   if (rms < minRms) return null;
 
   const minLag = Math.max(2, Math.floor(sampleRate / 1200)); // ~1200 Hz bovengrens
-  const maxLag = Math.min(Math.floor(sampleRate / 65), Math.floor(size / 2)); // ~65 Hz ondergrens
+  const maxLag = Math.min(Math.floor(sampleRate / minHz), Math.floor(size / 2)); // ondergrens
 
   // Gebruik een stevig venster van max 2048 samples voor snelle, vloeiende 60fps berekening op mobiel
   const windowSize = Math.min(size - maxLag, 2048);
@@ -173,7 +158,7 @@ export function detectPitch(
   const refinedLag = bestLag + Math.max(-0.5, Math.min(0.5, shift));
 
   const frequency = sampleRate / refinedLag;
-  if (frequency < 65 || frequency > 1200) return null;
+  if (frequency < minHz || frequency > 1200) return null;
 
   const midiFloat = 69 + 12 * Math.log2(frequency / 440);
   const midi = Math.round(midiFloat);

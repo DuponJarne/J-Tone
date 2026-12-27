@@ -4,7 +4,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { createTimeline } from "animejs";
 import { ALBUMS } from "./albums";
 import { HELD_SPEED, heldRadius } from "./DiscLanding";
-import { albumArt, paintDebut, paintSpine, paintTray } from "./covers";
+import { albumArt, paintDebut, paintShade, paintSpine, paintTray } from "./covers";
 
 /*
  * Schaal: 1 eenheid = 100 mm. Een jewel case is 142 x 125 x 10 mm, een CD 120 mm.
@@ -13,6 +13,8 @@ const CASE_W = 1.42;
 const CASE_H = 1.25;
 const CASE_D = 0.1;
 const DISC_R = 0.6;
+/** Zijde van de kartonnen hoes uit de intro. */
+const SLEEVE = 1.26;
 /** Het getinte binnenwerk ligt net boven de bodem van de case. */
 const TRAY_Z = -0.036;
 const COUNT = ALBUMS.length * 2;
@@ -331,6 +333,28 @@ function caseGeometry() {
   return { back: merge(back), front: merge(front), edges: merge(edges), discX: cx };
 }
 
+/** Eén kant van de kartonnen hoes; de voorkant heeft rechts een uitsparing voor je duim. */
+function sleeveBoard(notch: boolean) {
+  const h = SLEEVE / 2;
+  const r = 0.012;
+  const s = new THREE.Shape();
+  s.moveTo(-h, -h);
+  s.lineTo(h - r, -h);
+  s.quadraticCurveTo(h, -h, h, -h + r);
+  if (notch) {
+    s.lineTo(h, -0.125);
+    s.absarc(h, 0, 0.125, -Math.PI / 2, Math.PI / 2, true);
+  }
+  s.lineTo(h, h - r);
+  s.quadraticCurveTo(h, h, h - r, h);
+  s.lineTo(-h, h);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false, curveSegments: 40 });
+  // Van maten naar 0-1, zodat de druk het hele vlak vult
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / SLEEVE + 0.5, uv.getY(i) / SLEEVE + 0.5);
+  return g;
+}
+
 /* ---------- Het podium ---------- */
 
 interface CaseUnit {
@@ -356,6 +380,7 @@ export class CdStage {
   private units: CaseUnit[] = [];
   private debut = new THREE.Group();
   private debutDisc!: THREE.Mesh;
+  private debutShade!: THREE.MeshBasicMaterial;
   private trash: Array<{ dispose: () => void }> = [];
   private timelines: Array<{ pause: () => unknown }> = [];
 
@@ -398,7 +423,7 @@ export class CdStage {
   constructor(
     private canvas: HTMLCanvasElement,
     private cb: StageCallbacks,
-    private opts: { font: string; logo: HTMLImageElement | null; still: boolean; start: number },
+    private opts: { font: string; logo: HTMLImageElement | null; photo: HTMLImageElement | null; still: boolean; start: number },
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
@@ -514,15 +539,58 @@ export class CdStage {
     }
 
     // Titelplaat: een kartonnen hoes met de disc er los in
-    const paint = paintDebut(this.opts.logo, font);
-    const board = this.keep(new THREE.BoxGeometry(1.26, 1.26, 0.012));
-    const edge = this.keep(new THREE.MeshBasicMaterial({ color: 0x3d0302 }));
-    const face = this.keep(new THREE.MeshBasicMaterial({ map: this.texture(paint.cover, true) }));
-    const sleeveFront = new THREE.Mesh(board, [edge, edge, edge, edge, face, edge]);
-    sleeveFront.position.z = 0.016;
-    const sleeveBack = new THREE.Mesh(board, edge);
-    sleeveBack.position.z = -0.016;
-    this.debut.add(sleeveFront, sleeveBack);
+    const paint = paintDebut(this.opts.logo, this.opts.photo, font);
+    const print = this.texture(paint.cover, true);
+    const envMap = env.texture;
+    const face = this.keep(
+      new THREE.MeshPhysicalMaterial({
+        map: print,
+        // De druk blijft ook buiten het licht leesbaar
+        emissive: 0xffffff,
+        emissiveMap: print,
+        emissiveIntensity: 0.72,
+        envMapIntensity: 0.42,
+        roughness: 0.6,
+        clearcoat: 0.7,
+        clearcoatRoughness: 0.16,
+        bumpMap: this.texture(paint.relief),
+        bumpScale: 1.6,
+        envMap,
+      }),
+    );
+    const card = this.keep(
+      new THREE.MeshStandardMaterial({ color: 0xcfc4b0, roughness: 0.95, envMap }),
+    );
+    const inner = this.keep(
+      new THREE.MeshStandardMaterial({ color: 0x4a0c09, roughness: 0.9, envMap }),
+    );
+    const sleeveFront = new THREE.Mesh(this.keep(sleeveBoard(true)), [face, card]);
+    sleeveFront.position.z = 0.01;
+    const sleeveBack = new THREE.Mesh(this.keep(sleeveBoard(false)), [inner, card]);
+    sleeveBack.position.z = -0.022;
+    // De dichte vouw links, waar voor- en achterkant één stuk karton zijn
+    const fold = new THREE.Mesh(
+      this.keep(new THREE.CylinderGeometry(0.022, 0.022, SLEEVE - 0.02, 12, 1, false, Math.PI, Math.PI)),
+      inner,
+    );
+    fold.position.x = -SLEEVE / 2;
+    fold.scale.x = 0.5;
+    // Schaduw die de hoes op de disc werpt terwijl die eruit schuift
+    this.debutShade = this.keep(
+      new THREE.MeshBasicMaterial({
+        map: this.texture(paintShade()),
+        color: 0x000000,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    const shadow = new THREE.Mesh(
+      this.keep(new THREE.PlaneGeometry(0.34, SLEEVE)),
+      this.debutShade,
+    );
+    shadow.position.set(SLEEVE / 2 + 0.03, 0, 0.006);
+    shadow.renderOrder = 1000;
+    this.debut.add(sleeveFront, sleeveBack, fold, shadow);
     this.debutDisc = new THREE.Mesh(discGeo, this.keep(discMaterial(this.texture(paint.disc))));
     this.debutDisc.renderOrder = 999;
     this.scene.add(this.debutDisc);
@@ -833,6 +901,7 @@ export class CdStage {
       );
       d.rotation.set(0, -v.turn * back + v.flip * Math.PI * 2, 0);
       d.rotateZ(-v.roll);
+      this.debutShade.opacity = 1 - THREE.MathUtils.smoothstep(v.out, 0.45, 0.9);
       // Helemaal uit de hoes: vanaf nu altijd ervoor, nooit er dwars doorheen
       (d.material as THREE.ShaderMaterial).depthTest = v.out < 0.985;
       // Zodra de disc het beeld vult, wisselt alles erachter

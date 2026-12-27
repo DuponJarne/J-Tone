@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Check,
+  Drum,
   ExternalLink,
   Heart,
   Loader2,
@@ -29,6 +30,8 @@ interface CheatSheetProps {
   onSave: () => Promise<boolean>;
   onToggleFavorite: () => void;
   onRefineWithAi: (feedback: string) => Promise<void>;
+  /** Naar Backing, met de akkoorden van dit nummer */
+  onJam: () => void;
 }
 
 function StratPickupDiagram({
@@ -331,6 +334,7 @@ export function CheatSheet({
   onSave,
   onToggleFavorite,
   onRefineWithAi,
+  onJam,
 }: CheatSheetProps) {
   const [justSaved, setJustSaved] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -431,13 +435,22 @@ export function CheatSheet({
           </p>
         </div>
 
+        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+        <button
+          type="button"
+          onClick={onJam}
+          className="jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-lg border border-ink/12 px-4 py-2 text-xs font-semibold text-ink-muted hover:border-ink/25 hover:text-ink"
+        >
+          <Drum className="h-3.5 w-3.5" />
+          <span>Jam to this song</span>
+        </button>
         <button
           type="button"
           onClick={onToggleFavorite}
           aria-label={
             isFavorited ? "Remove from favorites" : "Add to favorites"
           }
-          className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 self-start rounded-lg border px-4 py-2 text-xs font-semibold sm:self-auto ${
+          className={`jt-btn-press inline-flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold ${
             isFavorited
               ? "border-accent/55 bg-accent/15 text-accent-bright hover:bg-accent/25"
               : "border-ink/12 bg-transparent text-ink-muted hover:border-ink/25 hover:text-ink"
@@ -448,6 +461,7 @@ export function CheatSheet({
           />
           <span>{isFavorited ? "Favorited" : "Favorite"}</span>
         </button>
+        </div>
       </section>
 
       {/* 1b. Direct Mustang LT25 USB Strip */}

@@ -4,6 +4,8 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import {
   AudioWaveform,
   Bookmark,
+  CircleDot,
+  Ear,
   Disc3,
   Grid3X3,
   Loader2,
@@ -15,6 +17,9 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { CheatSheet } from "@/components/CheatSheet";
 import { ChordRecognizer } from "@/components/ChordRecognizer";
 import { FourTrackLooper } from "@/components/FourTrackLooper";
+import { EarTrainer } from "@/components/EarTrainer";
+import { startSync } from "@/lib/cloudSync";
+import { FifthsWheel } from "@/components/FifthsWheel";
 import { FretboardExplorer } from "@/components/FretboardExplorer";
 import { InteractiveHome, StudioTool } from "@/components/InteractiveHome";
 import { JamProgressions } from "@/components/JamProgressions";
@@ -47,6 +52,8 @@ const TOOL_TO_PATH: Record<ActiveTool, string> = {
   fretboard: "/fretboard",
   jam: "/backing",
   looper: "/looper",
+  fifths: "/circle-of-fifths",
+  ear: "/ear-training",
 };
 
 function pathToTool(pathname: string): ActiveTool {
@@ -66,6 +73,10 @@ function pathToTool(pathname: string): ActiveTool {
       return "jam";
     case "/looper":
       return "looper";
+    case "/circle-of-fifths":
+      return "fifths";
+    case "/ear-training":
+      return "ear";
     default:
       return "home";
   }
@@ -77,6 +88,9 @@ export default function HomePage() {
   );
   const [activeTool, setActiveTool] = useState<ActiveTool>("home");
   // De CD die je op dit moment naar de volgende pagina brengt
+  // Vanuit een preset of toonsoort naar Backing: die staat dan klaar
+  const [jamKey, setJamKey] = useState<{ root: number; mode: "major" | "minor" } | null>(null);
+  const [jamSong, setJamSong] = useState<{ artist: string; song: string } | null>(null);
   const [pass, setPass] = useState<{
     tool: Exclude<ActiveTool, "home">;
     /** Vanwaar je komt; vanaf de home neemt DiscLanding het over van de 3D-disc. */
@@ -128,6 +142,7 @@ export default function HomePage() {
   const [storageMode, setStorageMode] = useState<"supabase" | "local">("local");
 
   function fetchUserPresets() {
+    startSync();
     fetch("/api/presets")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -363,6 +378,11 @@ export default function HomePage() {
     setPresets(deletePreset(id));
   }
 
+  const openScale = (root: number, scaleId: string) => {
+    setFretboardPreset((prev) => ({ root, scaleId, nonce: prev.nonce + 1 }));
+    selectTool("fretboard");
+  };
+
   const navItems: Array<{
     id: Exclude<ActiveTool, "home">;
     label: string;
@@ -390,7 +410,7 @@ export default function HomePage() {
     {
       id: "fretboard",
       label: "Fretboard",
-      mobileLabel: "Fretboard",
+      mobileLabel: "Frets",
       icon: Grid3X3,
     },
     {
@@ -404,6 +424,18 @@ export default function HomePage() {
       label: "Looper",
       mobileLabel: "Looper",
       icon: Repeat2,
+    },
+    {
+      id: "fifths",
+      label: "Fifths",
+      mobileLabel: "Fifths",
+      icon: CircleDot,
+    },
+    {
+      id: "ear",
+      label: "Ear",
+      mobileLabel: "Ear",
+      icon: Ear,
     },
   ];
 
@@ -435,7 +467,7 @@ export default function HomePage() {
     return () => window.clearTimeout(id);
   }, [authState, activeTool]);
 
-  // Keyboard shortcuts 1–5 to jump straight between tools
+  // Keyboard shortcuts 1–8 to jump straight between tools
   useEffect(() => {
     if (authState !== "unlocked") return;
     const toolByKey: Record<string, Exclude<ActiveTool, "home">> = {
@@ -445,6 +477,8 @@ export default function HomePage() {
       "4": "fretboard",
       "5": "jam",
       "6": "looper",
+      "7": "fifths",
+      "8": "ear",
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -498,7 +532,7 @@ export default function HomePage() {
           className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800/90 bg-ground backdrop-blur-lg md:hidden"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >
-          <div className="grid grid-cols-6">
+          <div className="grid grid-cols-8">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -509,7 +543,7 @@ export default function HomePage() {
                   className="relative flex cursor-pointer flex-col items-center justify-center gap-1 py-2.5 text-slate-400 transition active:text-red-400"
                 >
                   <Icon className="h-5 w-5" />
-                  <span className="text-xs font-semibold tracking-tight">
+                  <span className="text-[11px] font-semibold tracking-tight">
                     {item.mobileLabel}
                   </span>
                 </button>
@@ -733,6 +767,11 @@ export default function HomePage() {
                         onSave={handleSaveCurrent}
                         onToggleFavorite={handleToggleFavorite}
                         onRefineWithAi={handleRefineWithAi}
+                        onJam={() => {
+                          setJamKey(null);
+                          setJamSong({ artist: currentTone.artist, song: currentTone.song });
+                          selectTool("jam");
+                        }}
                       />
                     </div>
                   )}
@@ -764,16 +803,23 @@ export default function HomePage() {
           ) : activeTool === "jam" ? (
             <>
               <JamProgressions
-                onOpenScaleOnFretboard={(root, scaleId) => {
-                  setFretboardPreset((prev) => ({
-                    root,
-                    scaleId,
-                    nonce: prev.nonce + 1,
-                  }));
-                  selectTool("fretboard");
-                }}
+                songs={presets}
+                startWith={jamSong}
+                startKey={jamKey}
+                onOpenScaleOnFretboard={openScale}
               />
             </>
+          ) : activeTool === "ear" ? (
+            <EarTrainer />
+          ) : activeTool === "fifths" ? (
+            <FifthsWheel
+              onOpenScale={openScale}
+              onJam={(root, mode) => {
+                setJamSong(null);
+                setJamKey({ root, mode });
+                selectTool("jam");
+              }}
+            />
           ) : (
             <>
               <FourTrackLooper />
@@ -793,7 +839,7 @@ export default function HomePage() {
         className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/[0.08] bg-ground/95 backdrop-blur-lg md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="grid grid-cols-6">
+        <div className="grid grid-cols-8">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = (pass?.tool ?? activeTool) === item.id;
@@ -814,7 +860,7 @@ export default function HomePage() {
                   />
                 )}
                 <Icon className="h-5 w-5" />
-                <span className="text-xs font-semibold tracking-tight">
+                <span className="text-[11px] font-semibold tracking-tight">
                   {item.mobileLabel}
                 </span>
               </button>

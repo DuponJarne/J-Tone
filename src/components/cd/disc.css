@@ -153,7 +153,7 @@ html.light :is(.jt-studio-chassis, .cd-ghost)[data-tape="jam"] {
 }
 /* Hier staat tekst tot aan de rechterkant: de CD zachter */
 .jt-studio-chassis:has(> .cd-page[data-full]) .cd-backdrop .cd-disc,
-:is([data-tape="tuner"], [data-tape="looper"]) .cd-backdrop .cd-disc {
+:is([data-tape="tuner"], [data-tape="looper"], [data-tape="fifths"], [data-tape="ear"]) .cd-backdrop .cd-disc {
   opacity: 0.4;
 }
 [data-tape="jam"] .cd-backdrop .cd-disc {

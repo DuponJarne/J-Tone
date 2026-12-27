@@ -22,7 +22,9 @@ export type StudioTool =
   | "chord-recognizer"
   | "fretboard"
   | "jam"
-  | "looper";
+  | "looper"
+  | "fifths"
+  | "ear";
 
 interface InteractiveHomeProps {
   /** `angle`: stand van de 3D-disc die op dat moment het scherm dekt. */
@@ -33,12 +35,14 @@ interface InteractiveHomeProps {
 let introPlayed = false;
 let lastAlbum = 0;
 
-function loadLogo() {
+/** Op een traag netwerk begint de intro gewoon zonder het plaatje. */
+function loadImage(src: string, patience = 6000) {
   return new Promise<HTMLImageElement | null>((resolve) => {
     const img = new Image();
+    window.setTimeout(() => resolve(null), patience);
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
-    img.src = "/logo.png?v=2";
+    img.src = src;
   });
 }
 
@@ -158,9 +162,10 @@ export function InteractiveHome({
         const family =
           getComputedStyle(document.documentElement).getPropertyValue("--font-display") ||
           "sans-serif";
-        const [{ CdStage }, logo] = await Promise.all([
+        const [{ CdStage }, logo, photo] = await Promise.all([
           import("./cd/cdStage"),
-          loadLogo(),
+          loadImage("/logo.png?v=2"),
+          withIntro ? loadImage("/images/red-strat-macro.jpg", 2000) : null,
           document.fonts.load(`800 40px ${family}`).catch(() => null),
         ]);
         const canvas = canvasRef.current;
@@ -179,7 +184,7 @@ export function InteractiveHome({
             onParts: (at) => partsRef.current?.(at),
             onLeaveInside: pack,
           },
-          { font: family, logo, still, start: lastAlbum }
+          { font: family, logo, photo, still, start: lastAlbum }
         );
         stageRef.current = stage;
         if (withIntro) stage.intro();

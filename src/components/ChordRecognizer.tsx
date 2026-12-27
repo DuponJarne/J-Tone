@@ -18,12 +18,15 @@ import {
   ChordResult,
   NOTE_NAMES,
   PitchResult,
-  STANDARD_GUITAR_STRINGS,
   computeGuitarChroma,
   computeRms,
   detectChordFromChroma,
   detectPitch,
 } from "@/lib/audioAnalysis";
+import { TUNINGS } from "@/lib/fretboardData";
+import { advice, nearestString, stringsOf } from "@/lib/tuner";
+
+const TUNING_STORE = "jtone_tuning";
 
 interface AudioDeviceOption {
   deviceId: string;
@@ -46,6 +49,11 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
   const [chroma, setChroma] = useState<number[]>(() => new Array(12).fill(0));
   const [chordHistory, setChordHistory] = useState<string[]>([]);
   const [playingRefFreq, setPlayingRefFreq] = useState<number | null>(null);
+
+  const [tuningId, setTuningId] = useState("standard");
+  /** Aangetikte snaar: dan geldt alleen die, ook als de toon dichter bij een andere ligt */
+  const [onlyString, setOnlyString] = useState<number | null>(null);
+  useEffect(() => setTuningId(window.localStorage.getItem(TUNING_STORE) || "standard"), []);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -163,7 +171,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
 
       const highpass = ctx.createBiquadFilter();
       highpass.type = "highpass";
-      highpass.frequency.value = 65;
+      highpass.frequency.value = 50;
 
       const lowpass = ctx.createBiquadFilter();
       lowpass.type = "lowpass";
@@ -215,7 +223,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
           const nowMs = performance.now();
 
           if (rms > 0.006) {
-            const rawPitch = detectPitch(timeBuffer, ctx.sampleRate, 0.006, 0.62);
+            const rawPitch = detectPitch(timeBuffer, ctx.sampleRate, 0.006, 0.62, 55);
             if (rawPitch) {
               // 5-frame median filter on frequency (eliminates 1-frame octave glitches)
               recentFreqs.push(rawPitch.frequency);
@@ -363,18 +371,20 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
     }
   }
 
-  // Bereken visuele positie van de stem-naald (0% = -50 cents, 50% = 0 cents, 100% = +50 cents)
-  const clampedCents = pitch ? Math.max(-50, Math.min(50, pitch.cents)) : 0;
-  const needlePercent = 50 + clampedCents;
-  const isInTune = pitch !== null && Math.abs(pitch.cents) <= 4;
+  // Elke toon hoort bij de dichtstbijzijnde snaar van de gekozen stemming
+  const tuning = TUNINGS.find((t) => t.id === tuningId) ?? TUNINGS[0];
+  const strings = stringsOf(tuning);
+  const aim = pitch
+    ? nearestString(pitch.frequency, onlyString ? strings.filter((s) => s.number === onlyString) : strings)
+    : null;
+  const cents = aim ? aim.cents : 0;
+  // Naald: 0% = -50 cents, 50% = zuiver, 100% = +50 cents
+  const needlePercent = 50 + Math.max(-50, Math.min(50, cents));
+  const isInTune = aim !== null && Math.abs(cents) <= 4;
 
-  const tuningStatus = !pitch
-    ? "The disc stands still when you're in tune"
-    : isInTune
-      ? "In tune"
-      : pitch.cents < 0
-        ? "Too flat (tune up)"
-        : "Too sharp (tune down)";
+  const tuningStatus = aim
+    ? advice(cents, aim.string.name)
+    : "The disc stands still when you're in tune";
 
   return (
     <div className="space-y-7">
@@ -422,10 +432,11 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
               </button>
             </div>
 
-            <Strobe cents={pitch ? pitch.cents : null} tuned={isInTune}>
+            <Strobe cents={aim ? cents : null} tuned={isInTune}>
               {pitch ? (
                 <span>
-                  {pitch.note}
+                  {/* Bij de snaar heet hij zoals in de stemming, dus Eb en geen D# */}
+                  {aim && Math.abs(cents) <= 50 ? aim.string.name.slice(0, -1) : pitch.note}
                   <small>{pitch.octave}</small>
                 </span>
               ) : (
@@ -446,9 +457,7 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                       : "text-slate-400"
                   }
                 >
-                  {pitch
-                    ? `${pitch.cents > 0 ? "+" : ""}${pitch.cents} cents`
-                    : "0 cents"}
+                  {`${cents > 0 ? "+" : ""}${cents} cents`}
                 </span>
               </div>
 
@@ -485,27 +494,39 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
 
           {/* Right (5 cols): 6 Standard Guitar Strings Reference Rack */}
           <div className="border-t border-white/[0.08] pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-            <div className="mb-4 flex items-center justify-between text-xs text-slate-400">
-              <span className="font-medium text-slate-200">
-                Standard tuning
-              </span>
-              <span className="flex items-center gap-1.5 text-slate-500">
-                <Volume2 className="h-3.5 w-3.5" />
-                Click to hear pitch
-              </span>
-            </div>
+            <label className="mb-4 block">
+              <span className="mb-1.5 block text-sm font-medium text-slate-200">Tuning</span>
+              <select
+                className="jt-input h-11 w-full rounded-lg px-3 text-base font-semibold"
+                value={tuning.id}
+                onChange={(e) => {
+                  setTuningId(e.target.value);
+                  setOnlyString(null);
+                  window.localStorage.setItem(TUNING_STORE, e.target.value);
+                }}
+              >
+                {TUNINGS.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label.replace(" · ", ": ")}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-2">
-              {STANDARD_GUITAR_STRINGS.map((str) => {
-                const isMatched =
-                  pitch !== null &&
-                  pitch.note === str.note &&
-                  pitch.octave === str.octave;
+              {strings.map((str) => {
+                const isMatched = aim?.string.number === str.number;
                 const isPlaying = playingRefFreq === str.frequency;
                 return (
                   <button
-                    key={str.label}
+                    key={str.number}
+                    aria-label={`Tune string ${str.number}, ${str.name}`}
                     type="button"
-                    onClick={() => playReferenceTone(str.frequency)}
+                    aria-pressed={onlyString === str.number}
+                    onClick={() => {
+                      const off = onlyString === str.number;
+                      setOnlyString(off ? null : str.number);
+                      if (!off) playReferenceTone(str.frequency);
+                    }}
                     className={`flex cursor-pointer items-center justify-between rounded-lg border px-4 py-3.5 text-left transition-[transform,border-color,background-color] duration-150 active:scale-[0.97] ${
                       isMatched
                         ? isInTune
@@ -513,11 +534,13 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                           : "border-red-600/70 bg-red-800/20 text-white"
                         : isPlaying
                           ? "border-white/40 bg-white/[0.08] text-white"
-                          : "border-white/[0.08] bg-white/[0.02] text-slate-300 hover:border-white/[0.18]"
+                          : onlyString === str.number
+                            ? "border-white/60 bg-white/[0.06] text-white"
+                            : "border-white/[0.08] bg-white/[0.02] text-slate-300 hover:border-white/[0.18]"
                     }`}
                   >
                     <span className="tabular-nums text-base font-bold">
-                      {str.label}
+                      {str.name}
                     </span>
                     <span className="tabular-nums text-xs text-slate-500">
                       {str.frequency.toFixed(1)} Hz
@@ -526,6 +549,12 @@ export function ChordRecognizer({ mode }: ChordRecognizerProps) {
                 );
               })}
             </div>
+            <p className="mt-4 flex items-start gap-2 text-sm text-slate-400">
+              <Volume2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              {onlyString
+                ? `Tuning only string ${onlyString}. Tap it again to let the tuner find the string.`
+                : "Tap a string to hear it and tune only that one. Otherwise the tuner finds the closest string."}
+            </p>
           </div>
         </section>
       ) : (
