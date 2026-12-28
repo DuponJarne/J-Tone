@@ -6,7 +6,8 @@ import { Scribble, WAITING } from "@/components/cd/Scribble";
 import { SongAutocomplete } from "@/components/SongAutocomplete";
 import { BurnedDisc } from "@/components/cd/BurnedDisc";
 import { METERS, type MeterId, formatBar } from "@/lib/jamData";
-import { type ChartPart, GROOVES, type SongChart, parseBars, usesFlats } from "@/lib/songChart";
+import { type Energy, guessEnergy } from "@/lib/band/score";
+import { type ChartPart, GROOVES, type SongChart, parseBars, songOrder, usesFlats } from "@/lib/songChart";
 
 export interface SongPick {
   artist: string;
@@ -27,6 +28,8 @@ interface SongJamProps {
   onRetry: () => void;
   onSave: (chart: SongChart) => void;
 }
+
+const FULLNESS = ["Quiet", "Normal", "Loud"] as const;
 
 const same = (a: SongPick | null, b: SongPick) => a?.artist === b.artist && a.song === b.song;
 const quiet =
@@ -191,9 +194,11 @@ function ChartEditor({
   const [meter, setMeter] = useState<MeterId>(chart.meter);
   const [groove, setGroove] = useState(chart.groove);
   // In de toonsoort waarin je nu speelt, zodat je leest wat je hoort
-  const [parts, setParts] = useState<ChartPart[]>(() =>
-    chart.parts.map((p) => ({
+  const [parts, setParts] = useState<(ChartPart & { from?: number })[]>(() =>
+    chart.parts.map((p, from) => ({
+      from,
       name: p.name,
+      energy: p.energy ?? guessEnergy(p.name),
       bars: parseBars(p.bars, chart.key)
         .bars.map((b) => formatBar(keyIndex, b, usesFlats(keyIndex, chart.mode)))
         .join(" | "),
@@ -211,6 +216,11 @@ function ChartEditor({
       onSubmit={(e) => {
         e.preventDefault();
         if (!ready) return;
+        // De volgorde schuift mee als je een stuk weghaalt; een nieuw stuk komt achteraan
+        const order = [
+          ...songOrder(chart).map((old) => filled.findIndex((p) => p.from === old)),
+          ...filled.flatMap((p, i) => (p.from === undefined ? [i] : [])),
+        ].filter((i) => i >= 0);
         onSave({
           ...chart,
           key: keyIndex,
@@ -218,7 +228,8 @@ function ChartEditor({
           mode,
           meter,
           groove,
-          parts: filled.map((p) => ({ ...p, name: p.name.trim() || "Part" })),
+          parts: filled.map(({ from: _, ...p }) => ({ ...p, name: p.name.trim() || "Part" })),
+          order,
           rough: undefined,
         });
       }}
@@ -227,7 +238,7 @@ function ChartEditor({
         Put a | between bars. Two chords in one bar get a space between them, like Dm | C Bb | A.
       </p>
       {parts.map((p, i) => (
-        <div key={i} className="grid gap-2 sm:grid-cols-[9rem_1fr_auto]">
+        <div key={i} className="grid gap-2 sm:grid-cols-[9rem_1fr_7rem_auto]">
           <input
             className="jt-input h-11 rounded-lg px-3 text-base sm:text-sm"
             aria-label={`Name of part ${i + 1}`}
@@ -255,6 +266,18 @@ function ChartEditor({
               </p>
             )}
           </div>
+          <select
+            className="jt-input h-11 rounded-lg px-3 text-base text-ink sm:text-sm"
+            aria-label={`How full the band plays in ${p.name || `part ${i + 1}`}`}
+            value={p.energy ?? 2}
+            onChange={(e) => change(i, { energy: Number(e.target.value) as Energy })}
+          >
+            {FULLNESS.map((label, n) => (
+              <option key={label} value={n + 1}>
+                {label}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             className={`${quiet} h-11 justify-center sm:w-11 sm:px-0`}

@@ -1,3 +1,4 @@
+import type { BandSheet, Energy } from "@/lib/band/score";
 import { CHROMATIC_NOTES, playPluckedMidi } from "@/lib/fretboardData";
 
 export type ChordQuality =
@@ -29,6 +30,14 @@ export interface ProgressionBar extends JamChord {
   part?: string;
   /** Hoeveelste maat van het stuk, voor crash en fills */
   inPart?: number;
+  /** Hoe vol de band hier speelt; zonder is het gewoon */
+  energy?: Energy;
+  /** Laatste maat van een stuk: hier komt de fill */
+  closing?: boolean;
+  /** Jij soleert, dus de band laat ruimte */
+  solo?: boolean;
+  /** Plaats in het schema op het scherm, want een refrein komt vaker langs */
+  cell?: number;
 }
 
 /** Een maat in achtsten: hoeveel, en hoeveel er in één tel gaan. */
@@ -63,6 +72,8 @@ export interface JamStyle {
   meter?: MeterId;
   /** Schrijf Bb in plaats van A# */
   flats?: boolean;
+  /** Wie er meespeelt; zonder hoort het bij de groove */
+  band?: BandSheet;
   bars: ProgressionBar[];
   recommendedScales: RecommendedScale[];
 }

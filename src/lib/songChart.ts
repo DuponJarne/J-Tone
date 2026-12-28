@@ -6,12 +6,20 @@ import type {
   ProgressionBar,
   RecommendedScale,
 } from "@/lib/jamData";
+import {
+  type BandSheet,
+  type Energy,
+  guessEnergy,
+  readBand,
+  readEnergy,
+} from "@/lib/band/score";
 import { CHANGED, CHART_STORE as STORE } from "@/lib/syncKeys";
 
 export interface ChartPart {
   name: string;
   /** "Dm | C | Bb | A": maten tussen streepjes, meerdere akkoorden per maat met een spatie */
   bars: string;
+  energy?: Energy;
 }
 
 export interface SongChart {
@@ -24,6 +32,10 @@ export interface SongChart {
   meter: MeterId;
   groove: JamStyle["groove"];
   parts: ChartPart[];
+  /** Het hele nummer van begin tot einde, als plaatsen in `parts` */
+  order?: number[];
+  /** Wie er meespeelt; oudere schema's hebben dit nog niet */
+  band?: BandSheet;
   /** Van het lichte model: vaker fout */
   rough?: boolean;
   /** Wanneer dit het laatst veranderde: het nieuwste wint tussen je toestellen */
@@ -180,16 +192,67 @@ function scalesFor(mode: SongChart["mode"], bars: ProgressionBar[]): Recommended
   ];
 }
 
+/** De stukken zoals ze na elkaar komen. Zonder volgorde speelt elk stuk één keer. */
+export function songOrder(chart: SongChart): number[] {
+  const known = (chart.order ?? []).filter((i) => i in chart.parts);
+  return known.length ? known : chart.parts.map((_, i) => i);
+}
+
+const MAX_ORDER = 40;
+export const readOrder = (raw: unknown, parts: number): number[] | undefined => {
+  const list = (Array.isArray(raw) ? raw : [])
+    .filter((i): i is number => Number.isInteger(i) && i >= 0 && i < parts)
+    .slice(0, MAX_ORDER);
+  return list.length ? list : undefined;
+};
+
+/** Zet de namen die de AI geeft om naar plaatsen in `parts`. */
+function orderByName(raw: unknown, parts: ChartPart[]) {
+  const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const names = parts.map((p) => bare(p.name));
+  const list = (Array.isArray(raw) ? raw : []).map((n) => {
+    const name = bare(String(n));
+    const exact = names.indexOf(name);
+    // "Verse 2" is hier gewoon het couplet
+    return exact >= 0 ? exact : names.indexOf(name.replace(/\d+$/, ""));
+  });
+  return readOrder(list, parts.length);
+}
+
+/** Vult een ouder schema aan met de band en de volgorde, en laat jouw akkoorden met rust. */
+export function dressUp(mine: SongChart, found: SongChart): SongChart {
+  const twin = (name: string) =>
+    found.parts.find((p) => p.name.toLowerCase() === name.toLowerCase());
+  const order = songOrder(found).map((i) =>
+    mine.parts.findIndex((p) => p.name.toLowerCase() === found.parts[i].name.toLowerCase())
+  );
+  return {
+    ...mine,
+    band: found.band,
+    parts: mine.parts.map((p) => ({ ...p, energy: p.energy ?? twin(p.name)?.energy })),
+    // Heten je stukken anders, dan past de volgorde niet
+    ...(!mine.order && !order.includes(-1) && { order }),
+  };
+}
+
 /** Maakt er een schema van dat de band kan spelen: één stuk, of alles na elkaar. */
 export function chartToStyle(chart: SongChart, part: number | null): JamStyle {
-  const chosen = part === null ? chart.parts : chart.parts.slice(part, part + 1);
-  const bars = chosen.flatMap((p) =>
-    parseBars(p.bars, chart.key).bars.map((bar, i) => ({
+  const route = part === null ? songOrder(chart) : [part];
+  let cell = 0;
+  const parts = chart.parts.map((p) => {
+    const { bars } = parseBars(p.bars, chart.key);
+    const energy = p.energy ?? guessEnergy(p.name);
+    return bars.map((bar, i) => ({
       ...bar,
       inPart: i,
+      energy,
+      closing: i === bars.length - 1,
+      cell: cell++,
+      ...(/solo/i.test(p.name) && { solo: true }),
       ...(i === 0 && { part: p.name }),
-    }))
-  );
+    }));
+  });
+  const bars = route.flatMap((i) => parts[i]);
   return {
     id: `song-${part ?? "all"}`,
     name: part === null ? chart.song : `${chart.song}, ${chart.parts[part].name}`,
@@ -198,6 +261,7 @@ export function chartToStyle(chart: SongChart, part: number | null): JamStyle {
     groove: chart.groove,
     meter: chart.meter,
     flats: usesFlats(chart.key, chart.mode),
+    ...(chart.band && { band: chart.band }),
     bars,
     recommendedScales: scalesFor(chart.mode, bars),
   };
@@ -219,12 +283,15 @@ export function readChart(raw: Record<string, unknown>, artist: string, song: st
         // Eén onleesbaar akkoord mag de maat niet doen verdwijnen
         .map((b) => (parseBars(b, key).bars.length ? b : "%"))
         .join(" | "),
+      energy: readEnergy(s?.energy),
     }))
     .filter((p) => parseBars(p.bars, key).bars.length > 0);
   if (parts.length === 0) return null;
   const bpm = Math.round(Number(raw.bpm));
   const meter = text(raw.meter, 4);
   const groove = text(raw.groove, 10) as JamStyle["groove"];
+  const band = readBand(raw.band);
+  const order = orderByName(raw.order, parts);
   return {
     artist: text(raw.artist, 80) || artist,
     song: text(raw.song, 80) || song,
@@ -234,6 +301,8 @@ export function readChart(raw: Record<string, unknown>, artist: string, song: st
     meter: meter === "3/4" || meter === "6/8" ? meter : "4/4",
     groove: GROOVES.includes(groove) ? groove : "rock",
     parts,
+    ...(order && { order }),
+    ...(band && { band }),
     ...(raw.rough === true && { rough: true }),
   } satisfies SongChart as SongChart;
 }

@@ -1,4 +1,5 @@
-import type { SongChart } from "@/lib/songChart";
+import { readBand, readEnergy } from "@/lib/band/score";
+import { type SongChart, readOrder } from "@/lib/songChart";
 
 /** Wat op elk toestel hetzelfde hoort te zijn. `at` is wanneer iets het laatst veranderde. */
 export interface EarState {
@@ -42,8 +43,11 @@ function cleanChart(v: unknown): SongChart | null {
   const parts = v.parts
     .slice(0, 20)
     .filter(isObject)
-    .map((p) => ({ name: str(p.name, 40), bars: str(p.bars, 6000) }));
+    .map((p) => ({ name: str(p.name, 40), bars: str(p.bars, 6000), energy: readEnergy(p.energy) }))
+    .map(({ energy, ...p }) => ({ ...p, ...(energy && { energy }) }));
   if (parts.length === 0) return null;
+  const order = readOrder(v.order, parts.length);
+  const band = readBand(v.band);
   return {
     artist: str(v.artist, 120),
     song: str(v.song, 120),
@@ -53,6 +57,8 @@ function cleanChart(v: unknown): SongChart | null {
     meter: v.meter === "3/4" || v.meter === "6/8" ? v.meter : "4/4",
     groove: str(v.groove, 10) as SongChart["groove"],
     parts,
+    ...(order && { order }),
+    ...(band && { band }),
     ...(v.rough === true && { rough: true }),
     at: num(v.at),
   };

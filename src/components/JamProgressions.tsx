@@ -20,7 +20,6 @@ import {
 import { Scribble, WAITING } from "@/components/cd/Scribble";
 import { settled } from "@/lib/cloudSync";
 import { SYNCED } from "@/lib/syncKeys";
-import { DrumMachine, ElectricPiano, Soundfont } from "smplr";
 import type {
   JamCoachFeedback,
   JamSessionSummary,
@@ -29,20 +28,15 @@ import { detectPitch } from "@/lib/audioAnalysis";
 import { CHROMATIC_NOTES, SCALES } from "@/lib/fretboardData";
 import {
   CHORD_INTERVALS,
-  type ChordQuality,
   JAM_STYLES,
   type JamStyle,
-  METERS,
   chordAt,
   formatBar,
   formatChordName,
   noteName,
-  playBassNote,
-  playChordStrum,
-  playHiHat,
-  playKick,
-  playSnare,
 } from "@/lib/jamData";
+import { Band, bandOf, eighthOf, meterOf, swings } from "@/lib/band/Band";
+import { SOUNDS, type Sound } from "@/lib/band/score";
 import { SongJam, type SongPick } from "@/components/SongJam";
 import {
   MAX_BPM,
@@ -50,6 +44,7 @@ import {
   type SongChart,
   allCharts,
   chartToStyle,
+  dressUp,
   findChart,
   keepChart,
 } from "@/lib/songChart";
@@ -64,76 +59,16 @@ interface JamProgressionsProps {
   onOpenScaleOnFretboard: (rootIndex: number, scaleId: string) => void;
 }
 
-type CompInstrumentId =
-  | "wurlitzer"
-  | "cp80"
-  | "electric_guitar_clean"
-  | "drawbar_organ";
-
-interface CompInstrumentOption {
-  id: CompInstrumentId;
-  label: string;
-}
-
-const COMP_INSTRUMENTS: CompInstrumentOption[] = [
-  { id: "wurlitzer", label: "Wurlitzer EP" },
-  { id: "cp80", label: "Studio Piano" },
-  { id: "electric_guitar_clean", label: "Clean Guitar" },
-  { id: "drawbar_organ", label: "Hammond Organ" },
-];
-
-/**
- * Open studio voicings (spread across ~1.5 octaves) so chords sound lush and warm
- * instead of muddy root-position blocks, leaving midrange space for your Stratocaster.
- */
-const STUDIO_VOICINGS: Record<ChordQuality, number[]> = {
-  maj: [0, 7, 12, 16], // R, 5, R+8, 3+8
-  min: [0, 7, 12, 15], // R, 5, R+8, b3+8
-  "7": [0, 10, 16, 19], // R, b7, 3+8, 5+8 (classic blues/funk shell voicing)
-  maj7: [0, 11, 16, 19], // R, 7, 3+8, 5+8
-  m7: [0, 10, 15, 19], // R, b7, b3+8, 5+8
-  "5": [0, 7, 12, 19], // R, 5, R+8, 5+8
-  sus2: [0, 7, 12, 14], // R, 5, R+8, 2+8
-  sus4: [0, 7, 12, 17], // R, 5, R+8, 4+8
-  dim: [0, 6, 12, 15], // R, b5, R+8, b3+8
-};
-
-/** Tweede noot van een lopende bas, per soort akkoord. */
-const BASS_STEP: Record<ChordQuality, number> = {
-  maj: 4,
-  min: 3,
-  "7": 4,
-  maj7: 4,
-  m7: 3,
-  "5": 7,
-  sus2: 2,
-  sus4: 5,
-  dim: 3,
-};
-
-const meterOf = (style: JamStyle) => METERS[style.meter ?? "4/4"];
-/** Duur van een achtste: in 6/8 gaan er drie in een tel. */
-const eighthOf = (style: JamStyle, bpm: number) => 60 / bpm / meterOf(style).perBeat;
-
-type PlayableInstrument = {
-  start: (event: {
-    note: number | string;
-    time?: number;
-    duration?: number;
-    velocity?: number;
-  }) => unknown;
-  stop: () => void;
-};
-
-function humanizeTime(time: number, maxJitterSec = 0.006): number {
-  return time + (Math.random() - 0.5) * maxJitterSec;
-}
-
-function humanizeVel(vel: number, spread = 8): number {
-  return Math.max(
-    25,
-    Math.min(125, Math.round(vel + (Math.random() - 0.5) * spread))
-  );
+async function fetchChart(pick: SongPick, signal?: AbortSignal): Promise<SongChart> {
+  const res = await fetch("/api/chords", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(pick),
+    signal,
+  });
+  const data = (await res.json()) as { chart?: SongChart; error?: string };
+  if (!data.chart) throw new Error(data.error);
+  return data.chart;
 }
 
 export function JamProgressions({
@@ -149,8 +84,8 @@ export function JamProgressions({
   const [bpm, setBpm] = useState<number>(
     () => JAM_STYLES.find((s) => s.id === styleId)?.defaultBpm ?? 92
   );
-  const [compInstrument, setCompInstrument] =
-    useState<CompInstrumentId>("wurlitzer");
+  /** Zelf gekozen; anders wat bij de stijl of het nummer hoort */
+  const [ownSound, setOwnSound] = useState<Sound | null>(null);
 
   const [enableDrums, setEnableDrums] = useState(true);
   const [enableBass, setEnableBass] = useState(true);
@@ -158,7 +93,6 @@ export function JamProgressions({
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoadingSamples, setIsLoadingSamples] = useState(false);
-  const [samplesReady, setSamplesReady] = useState(false);
   const [currentBar, setCurrentBar] = useState<number>(0);
   const [currentBeat, setCurrentBeat] = useState<number>(0); // 0..3
 
@@ -205,6 +139,7 @@ export function JamProgressions({
         : (JAM_STYLES.find((s) => s.id === styleId) ?? JAM_STYLES[0]),
     [styleId, source, chart, part]
   );
+  const sound = ownSound ?? bandOf(style).rhythm;
 
   // Sync default target scale when style changes
   useEffect(() => {
@@ -784,7 +719,7 @@ export function JamProgressions({
     enableDrums,
     enableBass,
     enableChords,
-    compInstrument,
+    sound,
   });
 
   useEffect(() => {
@@ -795,7 +730,7 @@ export function JamProgressions({
       enableDrums,
       enableBass,
       enableChords,
-      compInstrument,
+      sound,
     };
   }, [
     keyIndex,
@@ -804,7 +739,7 @@ export function JamProgressions({
     enableDrums,
     enableBass,
     enableChords,
-    compInstrument,
+    sound,
   ]);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -814,24 +749,7 @@ export function JamProgressions({
   const stepIndexRef = useRef<number>(0); // 8th-note steps (8 per bar)
   const tapTimesRef = useRef<number[]>([]);
 
-  // Studio sample instruments
-  const drumsRef = useRef<ReturnType<typeof DrumMachine> | null>(null);
-  const drumMapRef = useRef<{
-    kick: string;
-    snare: string;
-    hihatClosed: string;
-    hihatOpen: string;
-    crash: string;
-  }>({
-    kick: "kick",
-    snare: "snare",
-    hihatClosed: "hihat-close",
-    hihatOpen: "hihat-open",
-    crash: "crash",
-  });
-  const bassRef = useRef<ReturnType<typeof Soundfont> | null>(null);
-  const compRef = useRef<PlayableInstrument | null>(null);
-  const loadedCompIdRef = useRef<CompInstrumentId | null>(null);
+  const bandRef = useRef<Band | null>(null);
 
   const ensureStudioAudioGraph = useCallback(() => {
     const AudioCtx =
@@ -842,6 +760,7 @@ export function JamProgressions({
     if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
       audioCtxRef.current = new AudioCtx();
       masterBusRef.current = null;
+      bandRef.current = null;
     }
 
     const ctx = audioCtxRef.current;
@@ -860,12 +779,19 @@ export function JamProgressions({
       compressor.release.value = 0.18;
 
       warmShelf.connect(compressor);
-      compressor.connect(ctx.destination);
+      // Vangt de hardste klappen zacht op in plaats van ze af te hakken
+      const ceiling = ctx.createWaveShaper();
+      ceiling.curve = Float32Array.from({ length: 2049 }, (_, i) => {
+        const x = Math.abs(i / 1024 - 1);
+        return Math.sign(i - 1024) * (x < 0.7 ? x : 0.7 + 0.28 * Math.tanh((x - 0.7) / 0.28));
+      });
+      compressor.connect(ceiling);
+      ceiling.connect(ctx.destination);
 
       // Tap clean backing track into a MediaStreamDestination for synced replay (never enters mic!)
       try {
         const recDest = ctx.createMediaStreamDestination();
-        compressor.connect(recDest);
+        ceiling.connect(recDest);
         backingRecDestRef.current = recDest;
       } catch {
         backingRecDestRef.current = null;
@@ -905,109 +831,17 @@ export function JamProgressions({
     };
   }, []);
 
-  const loadStudioSamples = useCallback(
-    async (instrumentId: CompInstrumentId) => {
-      const { ctx, destination } = ensureStudioAudioGraph();
-      setIsLoadingSamples(true);
+  const second = bandOf(style).second;
+  const loadBand = useCallback(async () => {
+    const { ctx, destination } = ensureStudioAudioGraph();
+    bandRef.current ??= new Band(ctx, destination);
+    await bandRef.current.load(second ? [sound, second] : [sound]);
+  }, [ensureStudioAudioGraph, sound, second]);
 
-      // Load each instrument independently & only assign ref AFTER .load succeeds!
-      const loadDrums = async () => {
-        if (drumsRef.current) return;
-        try {
-          const dm = DrumMachine(ctx, {
-            instrument: "LM-2",
-            destination,
-            volume: 102,
-          });
-          await dm.load;
-          const groups = dm.getGroupNames();
-          const samples = dm.getSampleNames();
-          const all = [...groups, ...samples];
-          const pick = (patterns: string[], fallback: string) =>
-            all.find((n) =>
-              patterns.some((p) => n.toLowerCase().includes(p))
-            ) ?? fallback;
-
-          const closedHat = pick(
-            ["hihat-close", "closed", "chh", "hihat", "hat"],
-            groups[2] ?? "hihat"
-          );
-          drumMapRef.current = {
-            kick: pick(["kick", "bd", "bass"], groups[0] ?? "kick"),
-            snare: pick(["snare", "sd"], groups[1] ?? "snare"),
-            hihatClosed: closedHat,
-            hihatOpen: pick(["hihat-open", "open", "ohh"], closedHat),
-            crash: pick(["crash", "ride", "cymbal"], closedHat),
-          };
-          drumsRef.current = dm;
-        } catch (err) {
-          console.warn("LM-2 drums failed to load, using Web Audio drums:", err);
-        }
-      };
-
-      const loadBass = async () => {
-        if (bassRef.current) return;
-        try {
-          const b = Soundfont(ctx, {
-            instrument: "electric_bass_finger",
-            destination,
-            volume: 112,
-          });
-          await b.load;
-          bassRef.current = b;
-        } catch (err) {
-          console.warn("Bass soundfont failed to load, using Web Audio bass:", err);
-        }
-      };
-
-      const loadComp = async () => {
-        if (compRef.current && loadedCompIdRef.current === instrumentId) return;
-        try {
-          compRef.current?.stop();
-          let nextInst: PlayableInstrument & { load: Promise<unknown> };
-          if (instrumentId === "wurlitzer") {
-            nextInst = ElectricPiano(ctx, {
-              instrument: "WurlitzerEP200",
-              destination,
-              volume: 92,
-            });
-          } else if (instrumentId === "cp80") {
-            nextInst = ElectricPiano(ctx, {
-              instrument: "CP80",
-              destination,
-              volume: 90,
-            });
-          } else {
-            nextInst = Soundfont(ctx, {
-              instrument: instrumentId,
-              destination,
-              volume: instrumentId === "drawbar_organ" ? 74 : 92,
-            });
-          }
-          await nextInst.load;
-          compRef.current = nextInst;
-          loadedCompIdRef.current = instrumentId;
-        } catch (err) {
-          console.warn("Comping instrument failed to load, using fallback:", err);
-        }
-      };
-
-      try {
-        await Promise.all([loadDrums(), loadBass(), loadComp()]);
-        setSamplesReady(true);
-      } finally {
-        setIsLoadingSamples(false);
-      }
-    },
-    [ensureStudioAudioGraph]
-  );
-
-  // Live-switch comping instrument without stopping the groove
+  // Een ander instrument schuift aan zonder dat de band stopt
   useEffect(() => {
-    if (samplesReady && loadedCompIdRef.current !== compInstrument) {
-      void loadStudioSamples(compInstrument);
-    }
-  }, [compInstrument, samplesReady, loadStudioSamples]);
+    if (bandRef.current) void loadBand();
+  }, [loadBand]);
 
   const stopPlayback = useCallback(
     (triggerCoachReview = false) => {
@@ -1015,8 +849,7 @@ export function JamProgressions({
         window.clearInterval(schedulerIdRef.current);
         schedulerIdRef.current = null;
       }
-      bassRef.current?.stop();
-      compRef.current?.stop();
+      bandRef.current?.stop();
       setIsPlaying(false);
       setCurrentBar(0);
       setCurrentBeat(0);
@@ -1039,263 +872,17 @@ export function JamProgressions({
 
   function scheduleEighthNote(ctx: AudioContext, step: number, time: number) {
     const cfg = liveConfigRef.current;
-    const totalBars = cfg.style.bars.length;
     const { steps, perBeat } = meterOf(cfg.style);
-    const barIndex = Math.floor(step / steps) % totalBars;
-    const nextBarIndex = (barIndex + 1) % totalBars;
-    const stepInBar = step % steps; // 8th notes
-    const beatInBar = Math.floor(stepInBar / perBeat);
-    const fullBar = cfg.style.bars[barIndex];
-    const nextBar = cfg.style.bars[nextBarIndex];
-    const bar = chordAt(fullBar, stepInBar, steps);
-    // Midden in de maat een nieuw akkoord: bas en akkoorden pakken dat meteen mee
-    const isChange = stepInBar > 0 && bar !== chordAt(fullBar, stepInBar - 1, steps);
-    let chordSteps = 1;
-    while (
-      stepInBar + chordSteps < steps &&
-      chordAt(fullBar, stepInBar + chordSteps, steps) === bar
-    ) {
-      chordSteps += 1;
-    }
-
-    const chordRootClass = (cfg.keyIndex + bar.degreeOffset) % 12;
-    const bassRootClass =
-      (cfg.keyIndex + (bar.bassOffset ?? bar.degreeOffset)) % 12;
-    const nextRootClass =
-      (cfg.keyIndex + (nextBar.bassOffset ?? nextBar.degreeOffset)) % 12;
-    // Keep bass in sweet E1 (28) .. D#2 (39) electric bass register
-    const bassMidi = bassRootClass >= 4 ? 24 + bassRootClass : 36 + bassRootClass;
-    const nextBassMidi =
-      nextRootClass >= 4 ? 24 + nextRootClass : 36 + nextRootClass;
-    // Keep comping root around C3..B3 (48..59)
-    const chordMidi = 48 + chordRootClass;
-    const eighthSec = eighthOf(cfg.style, cfg.bpm);
-    const phraseBar = (fullBar.inPart ?? barIndex) % 4;
-    const isPhraseStart = phraseBar === 0 && stepInBar === 0;
-    const isPhraseEnd = phraseBar === 3 && stepInBar === steps - 1;
-
-    // Synced UI update
+    const stepInBar = step % steps;
     if (stepInBar % perBeat === 0) {
+      const barIndex = Math.floor(step / steps) % cfg.style.bars.length;
       const delayMs = Math.max(0, (time - ctx.currentTime) * 1000);
       window.setTimeout(() => {
         setCurrentBar(barIndex);
-        setCurrentBeat(beatInBar);
+        setCurrentBeat(Math.floor(stepInBar / perBeat));
       }, delayMs);
     }
-
-    // -----------------------------------------------------------------------
-    // 1. STUDIO DRUMS (humanized velocity, ghost snares, open hat & crash)
-    // -----------------------------------------------------------------------
-    if (cfg.enableDrums) {
-      const dm = drumsRef.current;
-      const dMap = drumMapRef.current;
-      const hit = (
-        sample: string,
-        vel: number,
-        fallback: () => void,
-        t = time
-      ) => {
-        if (dm) {
-          dm.start({
-            note: sample,
-            time: humanizeTime(t, 0.005),
-            velocity: humanizeVel(vel, 9),
-          });
-        } else {
-          fallback();
-        }
-      };
-
-      if (isPhraseStart) {
-        hit(dMap.crash, 74, () => playHiHat(ctx, time, 0.14));
-      } else if (isPhraseEnd) {
-        hit(dMap.hihatOpen, 70, () => playHiHat(ctx, time, 0.13));
-      } else {
-        const hatVel =
-          steps === 6
-            ? stepInBar % perBeat === 0
-              ? 70
-              : 46
-            : stepInBar === 0 || stepInBar === 4
-              ? 74
-              : stepInBar === 2 || stepInBar === 6
-                ? 64
-                : 44;
-        hit(dMap.hihatClosed, hatVel, () =>
-          playHiHat(ctx, time, stepInBar % 2 === 0 ? 0.1 : 0.05)
-        );
-      }
-
-      if (steps === 6) {
-        // Drie tellen (kick, zacht, zacht) of twee keer drie (kick, snare)
-        if (stepInBar === 0) hit(dMap.kick, 106, () => playKick(ctx, time, 0.45));
-        if (perBeat === 3 ? stepInBar === 3 : stepInBar === 2 || stepInBar === 4)
-          hit(dMap.snare, perBeat === 3 ? 96 : 58, () =>
-            playSnare(ctx, time, perBeat === 3 ? 0.27 : 0.14)
-          );
-      } else if (cfg.style.groove === "funk") {
-        if (stepInBar === 0) hit(dMap.kick, 114, () => playKick(ctx, time, 0.48));
-        if (stepInBar === 3 || stepInBar === 5)
-          hit(dMap.kick, 96, () => playKick(ctx, time, 0.38));
-        if (stepInBar === 2 || stepInBar === 6)
-          hit(dMap.snare, 102, () => playSnare(ctx, time, 0.3));
-        // Funk ghost snare for pocket feel
-        if (stepInBar === 7)
-          hit(dMap.snare, 42, () => playSnare(ctx, time, 0.1));
-      } else if (cfg.style.groove === "rock") {
-        if (stepInBar === 0 || stepInBar === 4)
-          hit(dMap.kick, 116, () => playKick(ctx, time, 0.5));
-        if (stepInBar === 5)
-          hit(dMap.kick, 92, () => playKick(ctx, time, 0.36));
-        if (stepInBar === 2 || stepInBar === 6)
-          hit(dMap.snare, 108, () => playSnare(ctx, time, 0.32));
-        if (isPhraseEnd)
-          hit(dMap.snare, 78, () => playSnare(ctx, time, 0.22));
-      } else if (cfg.style.groove === "blues" || cfg.style.groove === "jazz") {
-        if (stepInBar === 0 || stepInBar === 4)
-          hit(dMap.kick, 98, () => playKick(ctx, time, 0.42));
-        if (stepInBar === 2 || stepInBar === 6)
-          hit(dMap.snare, 86, () => playSnare(ctx, time, 0.24));
-        if (stepInBar === 5 && barIndex % 2 === 1)
-          hit(dMap.snare, 38, () => playSnare(ctx, time, 0.09));
-      } else {
-        // Pop / Ballad
-        if (stepInBar === 0) hit(dMap.kick, 104, () => playKick(ctx, time, 0.44));
-        if (stepInBar === 4 || (cfg.style.groove === "pop" && stepInBar === 5))
-          hit(dMap.kick, 88, () => playKick(ctx, time, 0.34));
-        if (stepInBar === 2 || stepInBar === 6)
-          hit(dMap.snare, 92, () => playSnare(ctx, time, 0.26));
-      }
-    }
-
-    // -----------------------------------------------------------------------
-    // 2. GENRE-AUTHENTIC ELECTRIC BASSLINE
-    // -----------------------------------------------------------------------
-    if (cfg.enableBass) {
-      const bassNote = (midi: number, duration: number, vel: number) => {
-        if (bassRef.current) {
-          bassRef.current.start({
-            note: midi,
-            time: humanizeTime(time, 0.006),
-            duration,
-            velocity: humanizeVel(vel, 8),
-          });
-        } else {
-          playBassNote(ctx, midi, time, duration, vel / 360);
-        }
-      };
-
-      const thirdOffset = BASS_STEP[bar.quality];
-      const fifth = bar.quality === "dim" ? 6 : 7;
-      // Chromatic approach note 1 semitone below or above next bar's root
-      const approachMidi =
-        nextBassMidi > bassMidi ? nextBassMidi - 1 : nextBassMidi + 1;
-
-      if (isChange) {
-        bassNote(bassMidi, eighthSec * Math.min(chordSteps, 2) * 0.9, 104);
-      } else if (fullBar.parts && stepInBar > 0) {
-        // Meerdere akkoorden in de maat: alleen hun grondtonen, en een aanloop naar de volgende
-        if (stepInBar === steps - 1 && fullBar.parts.length < 3)
-          bassNote(approachMidi, eighthSec * 0.85, 86);
-      } else if (steps === 6) {
-        if (stepInBar === 0) bassNote(bassMidi, eighthSec * 2.6, 106);
-        else if (stepInBar === (perBeat === 3 ? 3 : 4))
-          bassNote(bassMidi + fifth, eighthSec * 1.7, 90);
-        else if (stepInBar === 5) bassNote(approachMidi, eighthSec * 0.9, 82);
-      } else if (cfg.style.groove === "blues") {
-        // Classic walking/shuffle blues bassline
-        if (stepInBar === 0) bassNote(bassMidi, eighthSec * 1.8, 108);
-        else if (stepInBar === 2)
-          bassNote(bassMidi + thirdOffset, eighthSec * 1.7, 94);
-        else if (stepInBar === 4) bassNote(bassMidi + fifth, eighthSec * 1.7, 98);
-        else if (stepInBar === 6)
-          bassNote(
-            barIndex === nextBarIndex ? bassMidi + 9 : approachMidi,
-            eighthSec * 1.7,
-            92
-          );
-      } else if (cfg.style.groove === "jazz") {
-        // Smooth 4-beat walking jazz bass
-        if (stepInBar === 0) bassNote(bassMidi, eighthSec * 1.9, 104);
-        else if (stepInBar === 2)
-          bassNote(bassMidi + thirdOffset, eighthSec * 1.85, 92);
-        else if (stepInBar === 4) bassNote(bassMidi + fifth, eighthSec * 1.85, 96);
-        else if (stepInBar === 6) bassNote(approachMidi, eighthSec * 1.85, 94);
-      } else if (cfg.style.groove === "rock") {
-        // Driving 8th-note rock bass with dynamics
-        if (stepInBar === 0) bassNote(bassMidi, eighthSec * 1.4, 112);
-        else if (stepInBar === 2 || stepInBar === 3)
-          bassNote(bassMidi, eighthSec * 0.9, 86);
-        else if (stepInBar === 4) bassNote(bassMidi + fifth, eighthSec * 1.4, 100);
-        else if (stepInBar === 6) bassNote(bassMidi + 5, eighthSec * 0.95, 92);
-        else if (stepInBar === 7) bassNote(approachMidi, eighthSec * 0.85, 88);
-      } else if (cfg.style.groove === "funk") {
-        // Syncopated funk pocket with octave pops
-        if (stepInBar === 0) bassNote(bassMidi, eighthSec * 1.1, 112);
-        else if (stepInBar === 3) bassNote(bassMidi + 12, eighthSec * 0.65, 96);
-        else if (stepInBar === 5) bassNote(bassMidi + fifth, eighthSec * 0.75, 92);
-        else if (stepInBar === 6) bassNote(bassMidi + (bar.quality === "7" || bar.quality === "m7" ? 10 : 12), eighthSec * 0.75, 88);
-      } else {
-        // Pop / Ballad warm groove
-        if (stepInBar === 0) bassNote(bassMidi, eighthSec * 3.2, 104);
-        else if (stepInBar === 4) bassNote(bassMidi + fifth, eighthSec * 2.4, 90);
-        else if (stepInBar === 7) bassNote(approachMidi, eighthSec * 0.9, 84);
-      }
-    }
-
-    // -----------------------------------------------------------------------
-    // 3. STUDIO COMPING CHORDS (Spread voicings + strum + groove rhythm)
-    // -----------------------------------------------------------------------
-    if (cfg.enableChords) {
-      const strumChord = (wanted: number, vel: number, strumSpread = 0.016) => {
-        // Nooit doorklinken in het volgende akkoord
-        const duration = Math.min(wanted, eighthSec * chordSteps);
-        const voicing = STUDIO_VOICINGS[bar.quality];
-        if (compRef.current) {
-          voicing.forEach((semi, idx) => {
-            compRef.current?.start({
-              note: chordMidi + semi,
-              time: humanizeTime(time + idx * strumSpread, 0.004),
-              duration,
-              velocity: humanizeVel(Math.max(46, vel - idx * 3), 8),
-            });
-          });
-        } else {
-          playChordStrum(ctx, chordMidi, bar.quality, time, duration, 0.1);
-        }
-      };
-
-      if (isChange) {
-        strumChord(eighthSec * 3.4, 84, 0.014);
-      } else if (steps === 6) {
-        if (stepInBar === 0) strumChord(eighthSec * 2.8, 84, 0.02);
-        else if (perBeat === 3 ? stepInBar === 3 : stepInBar === 2 || stepInBar === 4)
-          strumChord(eighthSec * (perBeat === 3 ? 2.6 : 1.6), 70, 0.016);
-      } else if (cfg.style.groove === "funk") {
-        // Crisp syncopated funk chord stabs
-        if (stepInBar === 0) strumChord(eighthSec * 0.9, 88, 0.01);
-        else if (stepInBar === 3) strumChord(eighthSec * 0.7, 78, 0.008);
-        else if (stepInBar === 6) strumChord(eighthSec * 0.85, 82, 0.01);
-      } else if (cfg.style.groove === "blues") {
-        // Laid-back blues shuffle comping
-        if (stepInBar === 0) strumChord(eighthSec * 2.4, 82, 0.018);
-        else if (stepInBar === 3) strumChord(eighthSec * 1.1, 68, 0.012);
-        else if (stepInBar === 6) strumChord(eighthSec * 1.5, 74, 0.014);
-      } else if (cfg.style.groove === "jazz") {
-        // Syncopated jazz comping
-        if (stepInBar === 0) strumChord(eighthSec * 2.2, 78, 0.02);
-        else if (stepInBar === 5) strumChord(eighthSec * 2.1, 72, 0.018);
-      } else if (cfg.style.groove === "rock") {
-        // Punchy rock rhythm hits
-        if (stepInBar === 0) strumChord(eighthSec * 2.8, 90, 0.012);
-        else if (stepInBar === 3) strumChord(eighthSec * 1.4, 78, 0.01);
-        else if (stepInBar === 6) strumChord(eighthSec * 1.6, 82, 0.012);
-      } else {
-        // Pop / Ballad warm sustained pads
-        if (stepInBar === 0) strumChord(eighthSec * 3.8, 82, 0.024);
-        else if (stepInBar === 4) strumChord(eighthSec * 3.4, 72, 0.02);
-      }
-    }
+    bandRef.current?.play(cfg, step, time);
   }
 
   async function startPlayback() {
@@ -1303,9 +890,9 @@ export function JamProgressions({
     if (ctx.state === "suspended") {
       await ctx.resume().catch(() => {});
     }
-    if (!samplesReady) {
-      await loadStudioSamples(compInstrument);
-    }
+    setIsLoadingSamples(true);
+    await loadBand();
+    setIsLoadingSamples(false);
 
     stepIndexRef.current = 0;
     nextStepTimeRef.current = ctx.currentTime + 0.08;
@@ -1327,11 +914,8 @@ export function JamProgressions({
       while (nextStepTimeRef.current < now + lookaheadSec) {
         const cfg = liveConfigRef.current;
         const step = stepIndexRef.current;
-        const isSwingStyle =
-          meterOf(cfg.style).steps === 8 &&
-          (cfg.style.groove === "blues" || cfg.style.groove === "jazz");
         const eighthSec = eighthOf(cfg.style, cfg.bpm);
-        const swingOffset = isSwingStyle && step % 2 === 1 ? eighthSec * 0.24 : 0;
+        const swingOffset = swings(cfg.style) && step % 2 === 1 ? eighthSec * 0.24 : 0;
 
         scheduleEighthNote(
           audioCtxRef.current,
@@ -1357,8 +941,21 @@ export function JamProgressions({
   const showChart = useCallback((next: SongChart) => {
     setChart(next);
     setPart(null);
+    setOwnSound(null);
     setKeyIndex(next.key);
     setBpm(next.bpm);
+  }, []);
+
+  /** Nummers van vroeger weten nog niet wie er meespeelt: één keer navragen, op de achtergrond. */
+  const askBand = useCallback(async (mine: SongChart) => {
+    const { artist, song } = mine;
+    const found = await fetchChart({ artist, song }).catch(() => null);
+    // Misschien heb je intussen zelf iets verbeterd
+    const latest = findChart(artist, song);
+    if (!found?.band || found.rough || !latest || latest.band) return;
+    const next = dressUp(latest, found);
+    keepChart(next);
+    setChart((now) => (now?.artist === artist && now.song === song && !schedulerIdRef.current ? next : now));
   }, []);
 
   const loadSong = useCallback(
@@ -1368,7 +965,10 @@ export function JamProgressions({
       setChartError(null);
       setChartLoading(false);
       const known = again ? null : findChart(pick.artist, pick.song);
-      if (known) return showChart(known);
+      if (known) {
+        if (!known.band) void askBand(known);
+        return showChart(known);
+      }
 
       const job = new AbortController();
       lookupRef.current = job;
@@ -1381,20 +981,14 @@ export function JamProgressions({
         const synced = findChart(pick.artist, pick.song);
         if (synced) {
           setChartLoading(false);
+          if (!synced.band) void askBand(synced);
           return showChart(synced);
         }
       }
       try {
-        const res = await fetch("/api/chords", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(pick),
-          signal: job.signal,
-        });
-        const data = (await res.json()) as { chart?: SongChart; error?: string };
-        if (!data.chart) throw new Error(data.error);
+        const found = await fetchChart(pick, job.signal);
         if (job.signal.aborted) return;
-        const next = { ...data.chart, ...pick };
+        const next = { ...found, ...pick };
         keepChart(next);
         setLooked(allCharts());
         showChart(next);
@@ -1409,7 +1003,7 @@ export function JamProgressions({
         if (!job.signal.aborted) setChartLoading(false);
       }
     },
-    [showChart]
+    [showChart, askBand]
   );
 
   useEffect(() => {
@@ -1436,6 +1030,7 @@ export function JamProgressions({
     if (next === source) return;
     if (isPlaying) stopPlayback(false);
     setSource(next);
+    setOwnSound(null);
     rewind();
     if (next === "song" && chart) {
       setKeyIndex(chart.key);
@@ -1449,6 +1044,7 @@ export function JamProgressions({
 
   function handleStyleChange(newStyleId: string) {
     setStyleId(newStyleId);
+    setOwnSound(null);
     const found = JAM_STYLES.find((s) => s.id === newStyleId);
     if (found) {
       setBpm(found.defaultBpm);
@@ -1473,6 +1069,12 @@ export function JamProgressions({
     }
   }
 
+  // Een refrein dat vier keer komt, staat maar één keer op het blad
+  const sheet = style.bars.filter(
+    (bar, i) => bar.cell === undefined || style.bars.findIndex((b) => b.cell === bar.cell) === i
+  );
+  const route = style.bars.flatMap((bar, i) => (bar.part ? [{ name: bar.part, start: i }] : []));
+  const routeAt = route.findLastIndex((r) => r.start <= currentBar % style.bars.length);
   const activeBarData = style.bars[currentBar % style.bars.length];
   const nextBarData = style.bars[(currentBar + 1) % style.bars.length];
   const { steps: barSteps, perBeat } = meterOf(style);
@@ -1637,17 +1239,17 @@ export function JamProgressions({
         <div className="space-y-4 pt-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="mk mr-1.5">
-              Comping instrument
+              Playing the chords
             </span>
             <div className="inline-flex flex-wrap rounded-lg border border-white/[0.09] bg-white/[0.02] p-0.5">
-              {COMP_INSTRUMENTS.map((inst) => (
+              {SOUNDS.map((inst) => (
                 <button
                   key={inst.id}
                   type="button"
-                  aria-pressed={compInstrument === inst.id}
-                  onClick={() => setCompInstrument(inst.id)}
+                  aria-pressed={sound === inst.id}
+                  onClick={() => setOwnSound(inst.id)}
                   className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold transition-[background-color,color] duration-150 ${
-                    compInstrument === inst.id
+                    sound === inst.id
                       ? "mk-on"
                       : "text-slate-400 hover:text-white"
                   }`}
@@ -1793,6 +1395,23 @@ export function JamProgressions({
 
       {/* Live Chord Switcher + Progression Grid */}
       <section className="py-8" hidden={noSong}>
+        {route.length > 1 && (
+          <ol className="mk mb-5 flex flex-wrap gap-x-4 gap-y-1" aria-label="The song from start to end">
+            {route.map((r, i) => (
+              <li
+                key={r.start}
+                aria-current={isPlaying && i === routeAt ? "step" : undefined}
+                className={`transition-opacity duration-150 ${
+                  isPlaying && i === routeAt
+                    ? "underline decoration-2 underline-offset-4"
+                    : "opacity-50"
+                }`}
+              >
+                {r.name}
+              </li>
+            ))}
+          </ol>
+        )}
         <div className="mb-6 flex flex-col items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 sm:flex-row">
           <div className="text-center sm:text-left">
             <div className="tabular-nums text-xs text-slate-500">
@@ -2204,10 +1823,10 @@ export function JamProgressions({
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {style.bars.map((bar, idx) => {
+            {sheet.map((bar, idx) => {
               const chordLabel = formatBar(keyIndex, bar, style.flats);
               const isCurrent =
-                isPlaying && currentBar % style.bars.length === idx;
+                isPlaying && (activeBarData.cell ?? currentBar % style.bars.length) === (bar.cell ?? idx);
 
               return (
                 <Fragment key={`${style.id}-${idx}`}>
@@ -2225,7 +1844,7 @@ export function JamProgressions({
                 >
                   <div>
                     <span className="block tabular-nums text-xs text-slate-500">
-                      Bar {idx + 1}
+                      Bar {(bar.inPart ?? idx) + 1}
                     </span>
                     <span
                       className={`text-lg font-bold ${

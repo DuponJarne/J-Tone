@@ -1,4 +1,5 @@
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
+import { SOUND_IDS, STRUMS } from "@/lib/band/score";
 import { GROOVES } from "@/lib/songChart";
 
 const RULES = [
@@ -13,11 +14,15 @@ const RULES = [
   "6. Use normal chord names: Dm, C, Bb, F#m7, E7#9, Asus4, D5, G/B. For riff-based songs, use the root or power chord under the riff.",
   "7. 'bpm' is the tempo of the recording. For 6/8, count the dotted quarter note.",
   "8. 'groove' is the closest feel. Use blues and jazz only when the song swings or shuffles.",
+  "9. 'energy' of a section is how full the band plays there on the record: 1 quiet or stripped down, 2 normal, 3 full and loud. A loose, loud band can be 3 everywhere; most songs change.",
+  "10. 'order' is the whole song from start to end, using the exact section names from 'sections', with every repeat, like Intro, Verse, Chorus, Verse, Chorus, Solo, Chorus. Include solos. If the solo uses the chords of the verse, still give it its own section called Solo.",
+  "11. 'band' describes the rhythm part of the recording. 'rhythm' is the main chord instrument: driven (distorted electric guitars), crunch (slightly dirty electric guitar), clean (clean electric guitar), acoustic (acoustic guitar), cp80 (piano), wurlitzer (electric piano) or organ. 'second' is the instrument that supports it, or none.",
+  "12. 'strum' is how the rhythm part is played: strum (open strummed chords), chug (palm muted or driving down strokes), ring (chords left ringing), arpeggio (picked notes), stabs (short funky hits), offbeat (reggae or ska) or shuffle (blues boogie).",
 ].join("\n");
 
 const FIELDS =
-  'Return JSON with exactly these fields: {"known": boolean, "artist": string, "song": string, "key": string, "mode": "major"|"minor", "bpm": number, "meter": "4/4"|"3/4"|"6/8", "groove": string, "sections": [{"name": string, "bars": string[]}]}. ' +
-  `groove is one of: ${GROOVES.join(", ")}.`;
+  'Return JSON with exactly these fields: {"known": boolean, "artist": string, "song": string, "key": string, "mode": "major"|"minor", "bpm": number, "meter": "4/4"|"3/4"|"6/8", "groove": string, "sections": [{"name": string, "bars": string[], "energy": 1|2|3}], "order": string[], "band": {"rhythm": string, "second": string, "strum": string}}. ' +
+  `groove is one of: ${GROOVES.join(", ")}. rhythm and second are one of: ${SOUND_IDS.join(", ")}; second can be none. strum is one of: ${STRUMS.join(", ")}.`;
 
 /** Het lichte model van de tones maakt te veel fouten in akkoorden; dit denkt eerst na. */
 const CHORD_MODEL = "gemini-3.5-flash";
@@ -62,12 +67,26 @@ export async function askForChart(artist: string, song: string) {
               type: Type.ARRAY,
               items: {
                 type: Type.OBJECT,
-                properties: { name: string, bars: { type: Type.ARRAY, items: string } },
-                required: ["name", "bars"],
+                properties: {
+                  name: string,
+                  bars: { type: Type.ARRAY, items: string },
+                  energy: { type: Type.INTEGER },
+                },
+                required: ["name", "bars", "energy"],
               },
             },
+            order: { type: Type.ARRAY, items: string },
+            band: {
+              type: Type.OBJECT,
+              properties: {
+                rhythm: { type: Type.STRING, enum: SOUND_IDS },
+                second: { type: Type.STRING, enum: [...SOUND_IDS, "none"] },
+                strum: { type: Type.STRING, enum: [...STRUMS] },
+              },
+              required: ["rhythm", "second", "strum"],
+            },
           },
-          required: ["known", "artist", "song", "key", "mode", "bpm", "meter", "groove", "sections"],
+          required: ["known", "artist", "song", "key", "mode", "bpm", "meter", "groove", "sections", "order", "band"],
         },
       },
       });
