@@ -61,10 +61,17 @@ export async function splitSong(
   file: File,
   onStep: OnStep,
   signal: AbortSignal,
-  hint?: Heard["meter"]
+  hint?: Heard["meter"],
+  preferredModel?: Model
 ): Promise<Recording> {
-  const model = await pickModel();
-  if (!model) throw new SplitError("This device can't split songs.");
+  const bestAvailable = await pickModel();
+  if (!bestAvailable) throw new SplitError("This device can't split songs.");
+  const model: Model =
+    preferredModel === "htdemucs_6s"
+      ? "htdemucs_6s"
+      : preferredModel === "bs_roformer_sw" && bestAvailable === "bs_roformer_sw"
+        ? "bs_roformer_sw"
+        : bestAvailable;
   onStep("prepare", 0);
   const song = await read(file);
   const { duration } = song;

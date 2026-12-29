@@ -64,6 +64,12 @@ export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamP
   const id = recordingId(artist, song);
   const [recording, setRecording] = useState<Recording | null>(null);
   const [model, setModel] = useState<Model | null>(null);
+  const [quality, setQuality] = useState<Model>(() => {
+    if (typeof window === "undefined") return "htdemucs_6s";
+    return window.localStorage.getItem("jtone_split_quality") === "bs_roformer_sw"
+      ? "bs_roformer_sw"
+      : "htdemucs_6s";
+  });
   const [ready, setReady] = useState(false);
   const [work, setWork] = useState<{ step: SplitStep; done: number; left: number | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -181,6 +187,16 @@ export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamP
     }
   }
 
+  const activeModel: Model | null =
+    !model ? null : model === "htdemucs_6s" ? "htdemucs_6s" : quality;
+
+  function chooseQuality(next: Model) {
+    setQuality(next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("jtone_split_quality", next);
+    }
+  }
+
   async function split(file: File) {
     const mine = new AbortController();
     job.current = mine;
@@ -198,7 +214,8 @@ export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamP
           setWork({ step, done, left: step === "split" && done > 0.05 ? (passed / done) * (1 - done) : null });
         },
         mine.signal,
-        hint
+        hint,
+        activeModel ?? undefined
       );
       if (!mine.signal.aborted) setRecording(made);
     } catch (err) {
@@ -291,8 +308,47 @@ export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamP
             wav or flac of up to {MAX_MINUTES} minutes works, and it never leaves this computer.
           </p>
           <p className="mt-1.5 max-w-prose text-sm text-ink-muted">
-            The first song also downloads the splitter, once, about {MODEL_MB[model]} MB.
+            The first song also downloads the splitter, once, about {MODEL_MB[activeModel ?? model]} MB.
           </p>
+          {model === "bs_roformer_sw" && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div
+                className="inline-flex rounded-lg border border-ink/15 p-0.5 font-mono text-[11px]"
+                role="group"
+                aria-label="Splitter speed and quality"
+              >
+                <button
+                  type="button"
+                  disabled={ytBusy}
+                  onClick={() => chooseQuality("htdemucs_6s")}
+                  className={`cursor-pointer rounded-md px-3 py-1 font-bold transition-colors ${
+                    activeModel === "htdemucs_6s"
+                      ? "bg-red-800 text-white"
+                      : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  Fast · 3–5× quicker
+                </button>
+                <button
+                  type="button"
+                  disabled={ytBusy}
+                  onClick={() => chooseQuality("bs_roformer_sw")}
+                  className={`cursor-pointer rounded-md px-3 py-1 font-bold transition-colors ${
+                    activeModel === "bs_roformer_sw"
+                      ? "bg-red-800 text-white"
+                      : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  Best · Studio
+                </button>
+              </div>
+              <span className="font-mono text-[11px] text-ink-muted">
+                {activeModel === "htdemucs_6s"
+                  ? "htdemucs_6s (56 MB)"
+                  : "bs_roformer_sw (351 MB)"}
+              </span>
+            </div>
+          )}
           {error && (
             <p className="mt-3 text-sm font-semibold text-ink" role="alert">
               {error}
