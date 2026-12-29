@@ -67,12 +67,7 @@ async function runYtDlp(args: string[]): Promise<{ stdout: string; stderr: strin
   }
 }
 
-async function fetchViaYtDlp(target: string): Promise<{
-  bytes: Uint8Array;
-  title: string;
-  ext: string;
-  mimeType: string;
-}> {
+async function fetchViaYtDlp(target: string): Promise<NextResponse> {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "jtone-yt-"));
   const outTemplate = path.join(tmpDir, "track.%(ext)s");
 
@@ -114,7 +109,18 @@ async function fetchViaYtDlp(target: string): Promise<{
             : "application/octet-stream";
 
     const buf = await fs.readFile(fullPath);
-    return { bytes: new Uint8Array(buf), title, ext, mimeType };
+    const safeFileName = `${title.replace(/[^a-zA-Z0-9 _-]+/g, "").trim() || "youtube-track"}${ext}`;
+
+    return new NextResponse(Buffer.from(buf), {
+      status: 200,
+      headers: {
+        "Content-Type": mimeType,
+        "Content-Length": String(buf.byteLength),
+        "Content-Disposition": `inline; filename="${safeFileName}"`,
+        "X-Track-Title": encodeURIComponent(title),
+        "X-Track-Ext": ext,
+      },
+    });
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
   }
@@ -127,40 +133,60 @@ async function resolveVideoId(opts: { url: string; query: string }): Promise<str
     return id;
   }
 
-  const yt = await Innertube.create({ retrieve_player: false });
-  const results = await yt.search(opts.query, { type: "video" });
-  const first = results.videos.find(
-    (v) => "id" in v && typeof v.id === "string" && v.id.length >= 8
-  ) as { id?: string } | undefined;
-
-  if (!first?.id) {
-    throw new Error("UNAVAILABLE: Could not find a matching YouTube video.");
+  // Primary: lightweight HTML search on YouTube (fast & doesn't require Innertube player)
+  try {
+    const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(opts.query)}`;
+    const res = await fetch(searchUrl, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const html = await res.text();
+      const match = html.match(/"videoId":"([a-zA-Z0-9_-]{11})"/);
+      if (match?.[1]) return match[1];
+    }
+  } catch {
+    // Fall through to youtubei.js search
   }
-  return first.id;
+
+  // Fallback: youtubei.js search
+  try {
+    const yt = await Innertube.create({ retrieve_player: false });
+    const results = await yt.search(opts.query, { type: "video" });
+    const first = results.videos.find(
+      (v) => "id" in v && typeof v.id === "string" && v.id.length >= 8
+    ) as { id?: string } | undefined;
+    if (first?.id) return first.id;
+  } catch {
+    // Fall through
+  }
+
+  throw new Error(
+    "UNAVAILABLE: Could not find a matching YouTube video automatically. Try clicking 'From YouTube' and pasting the link directly."
+  );
 }
 
 /**
- * RapidAPI youtube-mp36 extractor (works reliably on Vercel serverless).
+ * RapidAPI youtube-mp36 extractor — streams MP3 directly to avoid Vercel's 4.5MB buffered body cap.
  */
 async function fetchViaRapidApi(opts: {
   url: string;
   query: string;
   apiKey: string;
   host: string;
-}): Promise<{
-  bytes: Uint8Array;
-  title: string;
-  ext: string;
-  mimeType: string;
-}> {
+}): Promise<NextResponse> {
   const videoId = await resolveVideoId({ url: opts.url, query: opts.query });
   const endpoint = `https://${opts.host}/dl?id=${encodeURIComponent(videoId)}`;
 
   let downloadLink = "";
   let title = "youtube-track";
 
-  // Poll up to 8 times (~12s) while RapidAPI converts the video to MP3
-  for (let attempt = 0; attempt < 8; attempt++) {
+  // Poll up to 10 times (~15s) while RapidAPI converts the video to MP3
+  for (let attempt = 0; attempt < 10; attempt++) {
     const res = await fetch(endpoint, {
       method: "GET",
       headers: {
@@ -181,7 +207,7 @@ async function fetchViaRapidApi(opts: {
           "UNAVAILABLE: RapidAPI monthly quota reached. Try again later or upload an MP3 file."
         );
       }
-      throw new Error(`RapidAPI returned HTTP ${res.status}.`);
+      throw new Error(`UNAVAILABLE: RapidAPI returned HTTP ${res.status}.`);
     }
 
     const data = (await res.json()) as {
@@ -208,31 +234,45 @@ async function fetchViaRapidApi(opts: {
     }
 
     throw new Error(
-      `UNAVAILABLE: ${data.msg || "Could not convert this YouTube video to MP3."}`
+      `UNAVAILABLE: ${data.msg || `RapidAPI status: ${data.status || "failed"}`}`
     );
   }
 
   if (!downloadLink) {
     throw new Error(
-      "UNAVAILABLE: Conversion took too long. Please click Import again in a moment."
+      "UNAVAILABLE: Conversion took too long. Click Import again in a few seconds."
     );
   }
 
-  const audioRes = await fetch(downloadLink);
-  if (!audioRes.ok) {
-    throw new Error(`Failed to download converted MP3 (HTTP ${audioRes.status}).`);
-  }
-  const arrBuf = await audioRes.arrayBuffer();
-  if (arrBuf.byteLength < 5_000) {
-    throw new Error("UNAVAILABLE: Converted MP3 file was empty.");
+  const audioRes = await fetch(downloadLink, {
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+    },
+    redirect: "follow",
+  });
+
+  if (!audioRes.ok || !audioRes.body) {
+    throw new Error(
+      `UNAVAILABLE: Could not stream converted MP3 (HTTP ${audioRes.status}).`
+    );
   }
 
-  return {
-    bytes: new Uint8Array(arrBuf),
-    title,
-    ext: ".mp3",
-    mimeType: "audio/mpeg",
-  };
+  const safeFileName = `${title.replace(/[^a-zA-Z0-9 _-]+/g, "").trim() || "youtube-track"}.mp3`;
+  const headers = new Headers({
+    "Content-Type": audioRes.headers.get("content-type") || "audio/mpeg",
+    "Content-Disposition": `inline; filename="${safeFileName}"`,
+    "X-Track-Title": encodeURIComponent(title),
+    "X-Track-Ext": ".mp3",
+  });
+  const contentLen = audioRes.headers.get("content-length");
+  if (contentLen) headers.set("Content-Length", contentLen);
+
+  // Stream directly so songs > 4.5MB (e.g. Sultans of Swing) never hit Vercel's buffered payload limit
+  return new NextResponse(audioRes.body, {
+    status: 200,
+    headers,
+  });
 }
 
 export async function POST(request: Request) {
@@ -265,63 +305,43 @@ export async function POST(request: Request) {
   }
 
   try {
-    let result: {
-      bytes: Uint8Array;
-      title: string;
-      ext: string;
-      mimeType: string;
-    };
-
     const isServerless = Boolean(process.env.VERCEL);
     const rapidApiKey = process.env.RAPIDAPI_KEY?.trim();
     const rapidApiHost =
       process.env.RAPIDAPI_HOST?.trim() || DEFAULT_RAPIDAPI_HOST;
 
     if (!isServerless) {
-      // On local PC, prefer fast free yt-dlp; fall back to RapidAPI if configured
       try {
         const target = url || `ytsearch1:${query}`;
-        result = await fetchViaYtDlp(target);
+        return await fetchViaYtDlp(target);
       } catch (err) {
         const msg = err instanceof Error ? err.message : "";
         if (msg.startsWith("UNAVAILABLE:")) throw err;
         if (!rapidApiKey) throw err;
-        result = await fetchViaRapidApi({
+        return await fetchViaRapidApi({
           url,
           query,
           apiKey: rapidApiKey,
           host: rapidApiHost,
         });
       }
-    } else {
-      if (!rapidApiKey) {
-        return NextResponse.json(
-          {
-            error:
-              "RAPIDAPI_KEY is not set in Vercel Environment Variables yet. Add RAPIDAPI_KEY and redeploy.",
-          },
-          { status: 501 }
-        );
-      }
-      result = await fetchViaRapidApi({
-        url,
-        query,
-        apiKey: rapidApiKey,
-        host: rapidApiHost,
-      });
     }
 
-    const safeFileName = `${result.title.replace(/[^a-zA-Z0-9 _-]+/g, "").trim() || "youtube-track"}${result.ext}`;
+    if (!rapidApiKey) {
+      return NextResponse.json(
+        {
+          error:
+            "RAPIDAPI_KEY is not set in Vercel Environment Variables yet. Add RAPIDAPI_KEY and redeploy.",
+        },
+        { status: 501 }
+      );
+    }
 
-    return new NextResponse(Buffer.from(result.bytes), {
-      status: 200,
-      headers: {
-        "Content-Type": result.mimeType,
-        "Content-Length": String(result.bytes.byteLength),
-        "Content-Disposition": `inline; filename="${safeFileName}"`,
-        "X-Track-Title": encodeURIComponent(result.title),
-        "X-Track-Ext": result.ext,
-      },
+    return await fetchViaRapidApi({
+      url,
+      query,
+      apiKey: rapidApiKey,
+      host: rapidApiHost,
     });
   } catch (err) {
     console.error("YouTube audio extraction error:", err);
@@ -334,8 +354,9 @@ export async function POST(request: Request) {
     }
     return NextResponse.json(
       {
-        error:
-          "Could not fetch audio from YouTube right now. Try another link or upload an MP3 file.",
+        error: msg
+          ? `YouTube import failed: ${msg}`
+          : "Could not fetch audio from YouTube right now. Try another link or upload an MP3 file.",
       },
       { status: 502 }
     );
