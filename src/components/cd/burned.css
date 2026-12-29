@@ -52,6 +52,15 @@
   gap: clamp(0.75rem, 1.9vw, 1.5rem);
   padding-top: 3.25rem;
 }
+/* Een rondgaande rij: alle doosjes liggen op dezelfde plaats en de beweging spreidt ze uit */
+.cases[data-loop] {
+  perspective: 1300px;
+}
+.cases[data-loop] > .case {
+  grid-area: 1 / 1;
+  /* In de bocht draait een doosje weg tot je het niet meer ziet */
+  backface-visibility: hidden;
+}
 /* Zelfde maten als de 3D-case op de home: 1,42 breed, 1,25 hoog, disc 1,2 */
 .case {
   position: relative;
@@ -223,170 +232,158 @@ button.case {
   }
 }
 
-/* ---------- Het mapje ---------- */
-
-.wallet {
+/* Uitgeklapt: alle CD's onder elkaar, even groot als op de rij */
+.song-shelf {
+  scroll-margin-top: 6rem;
+}
+.song-shelf-fold {
+  overflow: hidden;
+  margin: 0 -0.5rem;
+  padding: 0 0.5rem;
+}
+.song-shelf-fold[data-open] {
+  padding-top: 0.5rem;
+}
+.song-shelf-fold[data-open] .song-discs {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 15rem;
-  gap: 2rem;
-  align-items: start;
+  grid-template-columns: repeat(auto-fill, 92px);
+  gap: 1.25rem 1rem;
+  justify-content: space-between;
+  overflow: visible;
 }
-.wallet-book {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 10px;
-  border-radius: 16px;
-  background: #1d1f22;
-  box-shadow: inset 0 0 0 1px #34373b;
-  perspective: 1800px;
-  touch-action: pan-y;
-}
-.wallet[data-single] .wallet-book {
-  grid-template-columns: 1fr;
-}
-.wallet-page {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  padding: 12px;
-  background: #0d0e10;
-}
-.wallet-page[data-side="left"] {
-  border-radius: 9px 2px 2px 9px;
-  box-shadow: inset -22px 0 24px -20px #000;
-}
-.wallet-page[data-side="right"] {
-  border-radius: 2px 9px 9px 2px;
-  box-shadow: inset 22px 0 24px -20px #000;
-}
-.wallet-page[data-side="left"] {
-  border-right: 1px solid #2a2c30;
-}
-
-.pocket {
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  padding: 5%;
-  border-radius: 8px;
-  background: #17191c;
-}
-button.pocket {
+.song-fold {
+  display: inline-flex;
+  gap: 0.75rem;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
-.pocket-disc {
-  display: block;
-  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-/* Het plastic: opening bovenaan, met een duimuitsparing */
-.pocket::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background:
-    linear-gradient(118deg, transparent 22%, #ffffff24 23% 31%, transparent 32% 37%, #ffffff17 38% 41%, transparent 42%);
-  box-shadow: inset 0 0 0 1px #ffffff26;
-  content: "";
-  mask: radial-gradient(ellipse 24% 12% at 50% 0, transparent 97%, #000);
-  pointer-events: none;
-}
-@media (hover: hover) {
-  button.pocket:hover .pocket-disc {
-    transform: translateY(-4%) rotate(-5deg);
-  }
-}
-.pocket[aria-pressed="true"] {
-  z-index: 1;
-}
-.pocket[aria-pressed="true"] .pocket-disc,
-.pocket[aria-pressed="true"]:hover .pocket-disc {
-  transform: translateY(-9%);
-}
-.pocket[aria-pressed="true"]::after {
-  box-shadow: inset 0 0 0 2px var(--album);
-}
-.pocket:focus-visible {
-  outline: 2px solid #f4f4f2;
-  outline-offset: 2px;
-}
-
-/* Het blad dat omslaat ligt over de helft waar het vandaan komt */
-.wallet-leaf {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  bottom: 10px;
-  left: 50%;
-  z-index: 3;
-  transform-origin: left center;
-  transform-style: preserve-3d;
-  pointer-events: none;
-}
-.wallet[data-single] .wallet-leaf {
-  left: 10px;
-}
-.wallet-leaf > .wallet-page {
-  position: absolute;
-  inset: 0;
-  backface-visibility: hidden;
-}
-.wallet-leaf > .wallet-page:nth-child(2) {
-  transform: rotateY(180deg);
-}
-.wallet[data-single] .wallet-book {
-  overflow: clip;
-}
-
-.wallet-turn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-top: 0.9rem;
-  color: var(--ink-muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.wallet-turn button {
+.song-fold > span {
   display: grid;
   place-items: center;
   width: 40px;
   height: 40px;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
-  color: var(--ink);
-  cursor: pointer;
+  transition: background-color 160ms, color 160ms;
 }
-.wallet-turn button:disabled {
-  opacity: 0.3;
-  cursor: default;
+.song-fold svg {
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.song-fold[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.song-fold:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .song-fold:hover > span {
+    background: var(--ink);
+    color: var(--bg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .song-fold svg {
+    transition: none;
+  }
 }
 
-.wallet-info h2 {
+/* ---------- Je CD's bij Tone Match ---------- */
+
+.shelf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 3rem;
+  align-items: start;
+}
+.shelf-discs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 2.25rem;
+  padding: 0.75rem;
+}
+.shelf-discs button {
+  display: block;
+  width: 100%;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.shelf-discs button.mk-on::after {
+  inset: -7.5%;
+}
+.shelf-discs button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+.shelf-discs .cdr {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .shelf-discs button:hover .cdr {
+    transform: rotate(-20deg);
+  }
+}
+
+.shelf-info {
+  position: sticky;
+  top: 6rem;
+}
+.shelf-info h2 {
   overflow-wrap: anywhere;
 }
-.wallet-info dl {
+.shelf-knobs {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.25rem;
+}
+.shelf-knobs li {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+.shelf-knobs span {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.shelf-knobs b.mk {
+  font-size: 2rem;
+}
+.shelf-info dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.35rem 1rem;
-  margin: 1.1rem 0;
+  gap: 0.4rem 1rem;
+  margin: 1.25rem 0;
   font-size: 14px;
 }
-.wallet-info dt {
+.shelf-info dt {
   color: var(--ink-muted);
 }
-.wallet-info dd {
+.shelf-info dd {
   font-weight: 600;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 899px) {
-  .wallet {
+  .shelf {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
+  }
+  .shelf-info {
+    position: static;
+  }
+  /* Eén rij om door te vegen, zodat de gekozen CD en zijn instellingen samen in beeld blijven */
+  .shelf-discs {
+    grid-template-columns: none;
+    grid-auto-columns: 8.5rem;
+    grid-auto-flow: column;
+    margin-inline: -1rem;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 }
 
@@ -470,7 +467,7 @@ button.pocket {
   .burn-laser {
     display: none;
   }
-  .pocket-disc {
+  .shelf-discs .cdr {
     transition: none;
   }
 }

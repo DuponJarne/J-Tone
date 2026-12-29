@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
 import { Scribble, WAITING } from "@/components/cd/Scribble";
 import { SongAutocomplete } from "@/components/SongAutocomplete";
-import { BurnedDisc } from "@/components/cd/BurnedDisc";
+import { SongShelf } from "@/components/SongShelf";
 import { METERS, type MeterId, formatBar } from "@/lib/jamData";
 import { type Energy, guessEnergy } from "@/lib/band/score";
 import { type ChartPart, GROOVES, type SongChart, parseBars, songOrder, usesFlats } from "@/lib/songChart";
@@ -39,7 +39,6 @@ interface SongJamProps {
 
 const FULLNESS = ["Quiet", "Normal", "Loud"] as const;
 
-const same = (a: SongPick | null, b: SongPick) => a?.artist === b.artist && a.song === b.song;
 const quiet =
   "inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-ink/15 px-3.5 text-sm font-semibold text-ink-muted transition-colors duration-150 hover:border-ink/35 hover:text-ink";
 
@@ -83,32 +82,7 @@ export function SongJam({
   return (
     <div className="space-y-6">
       {songs.length > 0 && (
-        <ul className="song-discs" aria-label="Your songs">
-          {songs.map((s) => {
-            const key = `${s.artist}::${s.song}`.toLowerCase().trim();
-            const hasRec = recordedIds?.has(key) ?? false;
-            return (
-              <li key={key}>
-                <button
-                  type="button"
-                  aria-pressed={same(picked, s)}
-                  aria-label={`${s.song}, ${s.artist}${hasRec ? " (recording ready)" : ""}`}
-                  onClick={() => pick(s)}
-                  className="relative"
-                >
-                  <BurnedDisc artist={s.artist} song={s.song} />
-                  {hasRec && (
-                    <span
-                      title="Your split recording is ready"
-                      className="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0a09]"
-                    />
-                  )}
-                  <span>{s.song}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <SongShelf songs={songs} recordedIds={recordedIds} picked={picked} onPick={pick} />
       )}
       <SongAutocomplete
         label={songs.length > 0 ? "Or find another song" : "Find a song"}

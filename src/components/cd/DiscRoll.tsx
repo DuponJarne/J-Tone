@@ -31,6 +31,13 @@ export function snapshot(sheet: HTMLElement) {
   sheet.querySelectorAll("canvas").forEach((c, i) => {
     if (c.width && c.height) canvases[i].getContext("2d")?.drawImage(c, 0, 0);
   });
+  // De rondgaande doosjes blijven in de kopie staan waar ze net waren
+  const loop = ".cases[data-loop] > .case";
+  const cases = copy.querySelectorAll<HTMLElement>(loop);
+  sheet.querySelectorAll(loop).forEach((c, i) => {
+    const { transform, visibility } = getComputedStyle(c);
+    Object.assign(cases[i].style, { transform, visibility });
+  });
   copy.style.top = `${sheet.getBoundingClientRect().top}px`;
   return copy;
 }
