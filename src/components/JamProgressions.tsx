@@ -37,7 +37,8 @@ import {
 } from "@/lib/jamData";
 import { Band, bandOf, eighthOf, meterOf, swings } from "@/lib/band/Band";
 import { SOUNDS, type Sound } from "@/lib/band/score";
-import { SongJam, type SongPick } from "@/components/SongJam";
+import { RecordingJam } from "@/components/RecordingJam";
+import { SongJam, type SongPick, type Version } from "@/components/SongJam";
 import {
   MAX_BPM,
   MIN_BPM,
@@ -131,6 +132,7 @@ export function JamProgressions({
   const [chartLoading, setChartLoading] = useState(false);
   const [chartError, setChartError] = useState<string | null>(null);
   const [looked, setLooked] = useState<SongPick[]>([]);
+  const [version, setVersion] = useState<Version>("band");
 
   const style = useMemo(
     () =>
@@ -1040,7 +1042,18 @@ export function JamProgressions({
     }
   }
 
-  const noSong = source === "song" && !chart;
+  const onRecording = source === "song" && version === "recording" && !!picked;
+  /** De band heeft niets te spelen */
+  const noSong = onRecording || (source === "song" && !chart);
+
+  function changeVersion(next: Version) {
+    if (next === version) return;
+    stopPlayback(false);
+    setVersion(next);
+    rewind();
+    // Voor je eigen opname is geen schema nodig, dus dat zoeken we pas nu op
+    if (next === "band" && picked && !chart && !chartLoading) void loadSong(picked);
+  }
 
   function handleStyleChange(newStyleId: string) {
     setStyleId(newStyleId);
@@ -1150,9 +1163,27 @@ export function JamProgressions({
             error={chartError}
             keyIndex={keyIndex}
             bpm={bpm}
+            version={version}
+            recording={
+              picked && (
+                <RecordingJam
+                  key={`${picked.artist}::${picked.song}`}
+                  artist={picked.artist}
+                  song={picked.song}
+                  meter={chart?.meter}
+                  onOpenScale={onOpenScaleOnFretboard}
+                />
+              )
+            }
+            onVersion={changeVersion}
             onPick={(pick) => {
               stopPlayback(false);
-              void loadSong(pick);
+              if (version === "band" || findChart(pick.artist, pick.song)) return void loadSong(pick);
+              lookupRef.current?.abort();
+              setChartLoading(false);
+              setChartError(null);
+              setChart(null);
+              setPicked(pick);
             }}
             onPart={(next) => {
               setPart(next);
@@ -1171,7 +1202,7 @@ export function JamProgressions({
         )}
 
         {/* Key */}
-        <div>
+        <div hidden={onRecording}>
           <label className="mk mb-2.5 block">
             Key
           </label>
@@ -1236,7 +1267,7 @@ export function JamProgressions({
         )}
 
         {/* Instrument + Transport + Mixer */}
-        <div className="space-y-4 pt-2">
+        <div className="space-y-4 pt-2" hidden={onRecording}>
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="mk mr-1.5">
               Playing the chords

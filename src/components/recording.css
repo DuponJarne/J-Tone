@@ -1,0 +1,134 @@
+/* ---------- Je eigen opname ---------- */
+
+.rec-drop {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 2rem;
+  align-items: center;
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  border-radius: 16px;
+  background: var(--well);
+}
+.rec-disc {
+  position: relative;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rec-drop[data-over] .rec-disc {
+  transform: scale(1.06) rotate(-14deg);
+}
+/* Nog leeg: dezelfde CD, maar bleek */
+.rec-disc > :first-child {
+  filter: grayscale(1) contrast(0.6);
+  opacity: 0.45;
+}
+.rec-burn {
+  position: absolute;
+  inset: 0;
+  clip-path: circle(var(--burned));
+  transition: clip-path 900ms linear;
+}
+.rec-disc:not([data-busy]) .rec-burn {
+  opacity: 0;
+}
+
+.rec-mixer {
+  display: grid;
+  gap: 0.35rem;
+}
+.rec-mixer label {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) 2.25rem;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.5rem;
+  cursor: pointer;
+}
+.rec-mixer label > .mk {
+  transition: opacity 150ms;
+}
+.rec-mixer label[data-off] > .mk {
+  opacity: 0.55;
+}
+.rec-mixer small {
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-now {
+  align-self: center;
+}
+.rec-now strong {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: clamp(4rem, 12vw, 7rem);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.rec-bars {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 19rem;
+  padding: 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.rec-bars :is(button, input) {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+}
+.rec-bars button {
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+.rec-bars button[aria-current] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+.rec-bars input[aria-invalid="true"] {
+  border-color: var(--accent);
+}
+@media (hover: hover) {
+  .rec-bars button:not([aria-current]):hover {
+    border-color: var(--line-strong);
+    background: var(--well);
+  }
+}
+
+@media (max-width: 767px) {
+  .rec-bars {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .rec-bars input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 559px) {
+  .rec-drop {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: 1.25rem;
+  }
+  .rec-disc {
+    width: 8rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-disc,
+  .rec-burn {
+    transition: none;
+  }
+}

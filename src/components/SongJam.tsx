@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
 import { Scribble, WAITING } from "@/components/cd/Scribble";
 import { SongAutocomplete } from "@/components/SongAutocomplete";
@@ -14,6 +14,8 @@ export interface SongPick {
   song: string;
 }
 
+export type Version = "band" | "recording";
+
 interface SongJamProps {
   songs: SongPick[];
   picked: SongPick | null;
@@ -23,6 +25,11 @@ interface SongJamProps {
   error: string | null;
   keyIndex: number;
   bpm: number;
+  /** De band speelt het na, of je eigen opname zonder gitaar */
+  version: Version;
+  /** Wat er in de plaats van het akkoordenschema komt bij je eigen opname */
+  recording: ReactNode;
+  onVersion: (version: Version) => void;
   onPick: (pick: SongPick) => void;
   onPart: (part: number | null) => void;
   onRetry: () => void;
@@ -45,6 +52,9 @@ export function SongJam({
   error,
   keyIndex,
   bpm,
+  version,
+  recording,
+  onVersion,
   onPick,
   onPart,
   onRetry,
@@ -99,7 +109,35 @@ export function SongJam({
           <h2 className="mk-big mk">{picked.song}</h2>
           <p className="mt-0.5 text-sm text-ink-muted">{picked.artist}</p>
 
-          {loading ? (
+          <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Who plays along">
+            {(
+              [
+                ["band", "The band"],
+                ["recording", "My own recording"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={version === id}
+                onClick={() => {
+                  setEditing(false);
+                  onVersion(id);
+                }}
+                className={
+                  version === id
+                    ? "mk-on min-h-10 cursor-pointer rounded-lg border px-3.5 text-sm font-semibold"
+                    : quiet
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {version === "recording" ? (
+            recording
+          ) : loading ? (
             <div className="mt-5">
               <Scribble lines={WAITING.chords} label="Looking up the chords" />
               <p className="mt-2 text-sm text-ink-muted">
