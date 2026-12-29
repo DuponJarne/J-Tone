@@ -244,17 +244,34 @@ async function fetchViaRapidApi(opts: {
     );
   }
 
-  const audioRes = await fetch(downloadLink, {
-    headers: {
-      "User-Agent":
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-    },
-    redirect: "follow",
-  });
+  let audioRes: Response | null = null;
+  for (let retry = 0; retry < 4; retry++) {
+    const attemptRes = await fetch(downloadLink, {
+      redirect: "follow",
+      cache: "no-store",
+    });
+    if (attemptRes.ok && attemptRes.body) {
+      audioRes = attemptRes;
+      break;
+    }
+    audioRes = attemptRes;
+    if (attemptRes.status === 404 || attemptRes.status === 503 || attemptRes.status === 425) {
+      await new Promise((r) => setTimeout(r, 1500));
+      continue;
+    }
+    break;
+  }
 
-  if (!audioRes.ok || !audioRes.body) {
+  if (!audioRes || !audioRes.ok || !audioRes.body) {
+    const hostHint = (() => {
+      try {
+        return new URL(downloadLink).hostname;
+      } catch {
+        return "cdn";
+      }
+    })();
     throw new Error(
-      `UNAVAILABLE: Could not stream converted MP3 (HTTP ${audioRes.status}).`
+      `UNAVAILABLE: RapidAPI MP3 file was not ready on ${hostHint} (HTTP ${audioRes?.status ?? 0}). Try clicking Import once more or paste a different YouTube link.`
     );
   }
 
