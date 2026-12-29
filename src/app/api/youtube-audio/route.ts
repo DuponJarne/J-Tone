@@ -244,51 +244,35 @@ async function fetchViaRapidApi(opts: {
     );
   }
 
-  let audioRes: Response | null = null;
-  for (let retry = 0; retry < 4; retry++) {
-    const attemptRes = await fetch(downloadLink, {
-      redirect: "follow",
-      cache: "no-store",
-    });
-    if (attemptRes.ok && attemptRes.body) {
-      audioRes = attemptRes;
-      break;
-    }
-    audioRes = attemptRes;
-    if (attemptRes.status === 404 || attemptRes.status === 503 || attemptRes.status === 425) {
-      await new Promise((r) => setTimeout(r, 1500));
-      continue;
-    }
-    break;
-  }
-
-  if (!audioRes || !audioRes.ok || !audioRes.body) {
-    const hostHint = (() => {
-      try {
-        return new URL(downloadLink).hostname;
-      } catch {
-        return "cdn";
-      }
-    })();
-    throw new Error(
-      `UNAVAILABLE: RapidAPI MP3 file was not ready on ${hostHint} (HTTP ${audioRes?.status ?? 0}). Try clicking Import once more or paste a different YouTube link.`
-    );
-  }
-
-  const safeFileName = `${title.replace(/[^a-zA-Z0-9 _-]+/g, "").trim() || "youtube-track"}.mp3`;
-  const headers = new Headers({
-    "Content-Type": audioRes.headers.get("content-type") || "audio/mpeg",
-    "Content-Disposition": `inline; filename="${safeFileName}"`,
-    "X-Track-Title": encodeURIComponent(title),
-    "X-Track-Ext": ".mp3",
+  // Try streaming from server first (works if CDN accepts datacenter IP)
+  const audioRes = await fetch(downloadLink, {
+    redirect: "follow",
+    cache: "no-store",
   });
-  const contentLen = audioRes.headers.get("content-length");
-  if (contentLen) headers.set("Content-Length", contentLen);
 
-  // Stream directly so songs > 4.5MB (e.g. Sultans of Swing) never hit Vercel's buffered payload limit
-  return new NextResponse(audioRes.body, {
-    status: 200,
-    headers,
+  if (audioRes.ok && audioRes.body) {
+    const safeFileName = `${title.replace(/[^a-zA-Z0-9 _-]+/g, "").trim() || "youtube-track"}.mp3`;
+    const headers = new Headers({
+      "Content-Type": audioRes.headers.get("content-type") || "audio/mpeg",
+      "Content-Disposition": `inline; filename="${safeFileName}"`,
+      "X-Track-Title": encodeURIComponent(title),
+      "X-Track-Ext": ".mp3",
+    });
+    const contentLen = audioRes.headers.get("content-length");
+    if (contentLen) headers.set("Content-Length", contentLen);
+
+    return new NextResponse(audioRes.body, {
+      status: 200,
+      headers,
+    });
+  }
+
+  // Some RapidAPI CDNs (like 123tokyo.xyz) reject datacenter IPs with 404/403
+  // but allow the user's own browser IP directly — hand off the direct link!
+  return NextResponse.json({
+    directUrl: downloadLink,
+    title,
+    ext: ".mp3",
   });
 }
 

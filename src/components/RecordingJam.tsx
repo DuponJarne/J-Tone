@@ -71,6 +71,7 @@ export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamP
   const [ytOpen, setYtOpen] = useState(false);
   const [ytUrl, setYtUrl] = useState("");
   const [ytBusy, setYtBusy] = useState(false);
+  const [ytFallbackLink, setYtFallbackLink] = useState<{ url: string; title: string } | null>(null);
   const ytAbort = useRef<AbortController | null>(null);
   const job = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -98,6 +99,7 @@ export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamP
     const controller = new AbortController();
     ytAbort.current = controller;
     setError(null);
+    setYtFallbackLink(null);
     setYtBusy(true);
 
     try {
@@ -118,12 +120,49 @@ export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamP
         throw new Error(data?.error || "Could not fetch audio from YouTube.");
       }
 
-      const blob = await res.blob();
-      const rawTitle = res.headers.get("X-Track-Title");
-      const ext = res.headers.get("X-Track-Ext") || ".m4a";
-      const decodedTitle = rawTitle ? decodeURIComponent(rawTitle) : `${artist} - ${song}`;
+      const contentType = res.headers.get("content-type") || "";
+      let blob: Blob;
+      let decodedTitle = `${artist} - ${song}`;
+      let ext = ".mp3";
+
+      if (contentType.includes("application/json")) {
+        const data = (await res.json()) as {
+          directUrl?: string;
+          title?: string;
+          ext?: string;
+        };
+        if (!data.directUrl) {
+          throw new Error("Could not get MP3 download link from YouTube.");
+        }
+        decodedTitle = data.title || decodedTitle;
+        ext = data.ext || ".mp3";
+
+        // Fetch directly from the user's browser IP (works when RapidAPI CDN blocks cloud IPs)
+        try {
+          const directRes = await fetch(data.directUrl, {
+            signal: controller.signal,
+          });
+          if (!directRes.ok) {
+            throw new Error(`HTTP ${directRes.status}`);
+          }
+          blob = await directRes.blob();
+        } catch {
+          if (controller.signal.aborted) return;
+          setYtFallbackLink({ url: data.directUrl, title: decodedTitle });
+          setError(
+            "Converted! Your browser blocked automatic CORS fetch — click the download link below and drop the MP3 here."
+          );
+          return;
+        }
+      } else {
+        blob = await res.blob();
+        const rawTitle = res.headers.get("X-Track-Title");
+        ext = res.headers.get("X-Track-Ext") || ".m4a";
+        decodedTitle = rawTitle ? decodeURIComponent(rawTitle) : decodedTitle;
+      }
+
       const file = new File([blob], `${decodedTitle}${ext}`, {
-        type: blob.type || "audio/mp4",
+        type: blob.type || "audio/mpeg",
       });
 
       setYtBusy(false);
@@ -258,6 +297,19 @@ export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamP
             <p className="mt-3 text-sm font-semibold text-ink" role="alert">
               {error}
             </p>
+          )}
+          {ytFallbackLink && (
+            <div className="mt-2">
+              <a
+                href={ytFallbackLink.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={`${ytFallbackLink.title}.mp3`}
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-red-400 underline hover:text-red-300"
+              >
+                Download &ldquo;{ytFallbackLink.title}.mp3&rdquo;
+              </a>
+            </div>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-2.5">
             <button
