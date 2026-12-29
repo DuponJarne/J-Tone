@@ -18,6 +18,7 @@ export type Version = "band" | "recording";
 
 interface SongJamProps {
   songs: SongPick[];
+  recordedIds?: Set<string>;
   picked: SongPick | null;
   chart: SongChart | null;
   part: number | null;
@@ -45,6 +46,7 @@ const quiet =
 /** Kies een nummer, en de band speelt de akkoorden ervan. */
 export function SongJam({
   songs,
+  recordedIds,
   picked,
   chart,
   part,
@@ -82,19 +84,30 @@ export function SongJam({
     <div className="space-y-6">
       {songs.length > 0 && (
         <ul className="song-discs" aria-label="Your songs">
-          {songs.map((s) => (
-            <li key={`${s.artist}::${s.song}`}>
-              <button
-                type="button"
-                aria-pressed={same(picked, s)}
-                aria-label={`${s.song}, ${s.artist}`}
-                onClick={() => pick(s)}
-              >
-                <BurnedDisc artist={s.artist} song={s.song} />
-                <span>{s.song}</span>
-              </button>
-            </li>
-          ))}
+          {songs.map((s) => {
+            const key = `${s.artist}::${s.song}`.toLowerCase().trim();
+            const hasRec = recordedIds?.has(key) ?? false;
+            return (
+              <li key={key}>
+                <button
+                  type="button"
+                  aria-pressed={same(picked, s)}
+                  aria-label={`${s.song}, ${s.artist}${hasRec ? " (recording ready)" : ""}`}
+                  onClick={() => pick(s)}
+                  className="relative"
+                >
+                  <BurnedDisc artist={s.artist} song={s.song} />
+                  {hasRec && (
+                    <span
+                      title="Your split recording is ready"
+                      className="absolute top-1 right-1 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0a09]"
+                    />
+                  )}
+                  <span>{s.song}</span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
       <SongAutocomplete

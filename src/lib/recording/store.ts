@@ -15,6 +15,7 @@ export interface Recording {
 const DB = "jtone_recordings_v1";
 const STORE = "songs";
 
+export const RECORDINGS_CHANGED = "jtone:recordings-changed";
 export const recordingId = (artist: string, song: string) => `${artist}::${song}`.toLowerCase().trim();
 
 function open(): Promise<IDBDatabase> {
@@ -42,9 +43,20 @@ async function run<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => 
 
 export const findRecording = (id: string) =>
   run<Recording | undefined>("readonly", (s) => s.get(id)).catch(() => undefined);
-export const forgetRecording = (id: string) => run("readwrite", (s) => s.delete(id));
+
+export const listRecordingIds = () =>
+  run<IDBValidKey[]>("readonly", (s) => s.getAllKeys())
+    .then((keys) => keys.map(String))
+    .catch(() => [] as string[]);
+
+export async function forgetRecording(id: string) {
+  await run("readwrite", (s) => s.delete(id));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(RECORDINGS_CHANGED));
+}
+
 export async function keepRecording(recording: Recording) {
   // Vraag de browser om dit niet zomaar op te ruimen als de schijf vol raakt
   await navigator.storage?.persist?.().catch(() => false);
   await run("readwrite", (s) => s.put(recording));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(RECORDINGS_CHANGED));
 }

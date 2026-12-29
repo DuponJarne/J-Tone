@@ -39,6 +39,7 @@ import { Band, bandOf, eighthOf, meterOf, swings } from "@/lib/band/Band";
 import { SOUNDS, type Sound } from "@/lib/band/score";
 import { RecordingJam } from "@/components/RecordingJam";
 import { SongJam, type SongPick, type Version } from "@/components/SongJam";
+import { RECORDINGS_CHANGED, listRecordingIds } from "@/lib/recording/store";
 import {
   MAX_BPM,
   MIN_BPM,
@@ -1008,10 +1009,18 @@ export function JamProgressions({
     [showChart, askBand]
   );
 
+  const [recordedIds, setRecordedIds] = useState<string[]>([]);
+
   useEffect(() => {
     const refresh = () => setLooked(allCharts());
+    const refreshRecs = () => void listRecordingIds().then(setRecordedIds);
+    refreshRecs();
     window.addEventListener(SYNCED, refresh);
-    return () => window.removeEventListener(SYNCED, refresh);
+    window.addEventListener(RECORDINGS_CHANGED, refreshRecs);
+    return () => {
+      window.removeEventListener(SYNCED, refresh);
+      window.removeEventListener(RECORDINGS_CHANGED, refreshRecs);
+    };
   }, []);
 
   useEffect(() => {
@@ -1020,13 +1029,26 @@ export function JamProgressions({
     return () => lookupRef.current?.abort();
   }, [startWith, loadSong]);
 
+  const recordedSet = useMemo(() => new Set(recordedIds), [recordedIds]);
+
   const songList = useMemo(() => {
     const seen = new Set<string>();
-    return [...songs, ...looked].filter((s) => {
-      const id = `${s.artist}::${s.song}`.toLowerCase();
+    const titleCase = (raw: string) =>
+      raw
+        .trim()
+        .replace(/\b\w/g, (ch) => ch.toUpperCase());
+    const fromRecordings: SongPick[] = recordedIds
+      .map((rawId) => {
+        const [a = "", s = ""] = rawId.split("::");
+        return { artist: titleCase(a), song: titleCase(s) };
+      })
+      .filter((p) => p.song.length > 0);
+
+    return [...songs, ...looked, ...fromRecordings].filter((s) => {
+      const id = `${s.artist}::${s.song}`.toLowerCase().trim();
       return !seen.has(id) && seen.add(id);
     });
-  }, [songs, looked]);
+  }, [songs, looked, recordedIds]);
 
   function changeSource(next: "style" | "song") {
     if (next === source) return;
@@ -1156,6 +1178,7 @@ export function JamProgressions({
         {source === "song" && (
           <SongJam
             songs={songList}
+            recordedIds={recordedSet}
             picked={picked}
             chart={chart}
             part={part}
