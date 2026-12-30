@@ -23,6 +23,7 @@ export interface CachedCloudRecording {
   duration: number;
   heard: Heard;
   stems: Record<CloudStem, Blob>;
+  syncedAt?: string;
   lastUsedAt: number;
 }
 
@@ -124,10 +125,14 @@ export async function listCloudSongs(): Promise<{
 
 export async function fetchCloudRecording(
   id: string,
-  onProgress?: (pct: number) => void
+  onProgress?: (pct: number) => void,
+  expectedSyncedAt?: string
 ): Promise<CachedCloudRecording | null> {
   const cached = await getCachedCloudRecording(id);
-  if (cached) {
+  if (
+    cached &&
+    (!expectedSyncedAt || (cached.syncedAt && cached.syncedAt === expectedSyncedAt))
+  ) {
     onProgress?.(1);
     return cached;
   }
@@ -139,7 +144,14 @@ export async function fetchCloudRecording(
   if (!res.ok) return null;
 
   const data = (await res.json()) as {
-    meta: { id: string; artist: string; song: string; duration: number; heard: Heard };
+    meta: {
+      id: string;
+      artist: string;
+      song: string;
+      duration: number;
+      heard: Heard;
+      syncedAt?: string;
+    };
     urls: Record<CloudStem, string>;
   };
 
@@ -167,6 +179,7 @@ export async function fetchCloudRecording(
     duration: data.meta.duration,
     heard: data.meta.heard,
     stems: { guitar, vocals, band },
+    syncedAt: data.meta.syncedAt ?? expectedSyncedAt,
     lastUsedAt: Date.now(),
   };
 
@@ -196,37 +209,43 @@ async function unpackFullStem(
   const left = new Float32Array(totalSamples);
   const right = new Float32Array(totalSamples);
 
-  await new Promise<void>((resolve, reject) => {
-    let failed = false;
-    const totalPackets = packed.offsets.length - 1;
-    const unpacker = new Unpacker(
-      bytes,
-      packed.offsets,
-      0,
-      (at, l, r) => {
-        if (at >= totalSamples) return;
-        const start = Math.max(0, -at);
-        const dest = Math.max(0, at);
-        const count = Math.min(l.length - start, totalSamples - dest);
-        if (count > 0) {
-          left.set(l.subarray(start, start + count), dest);
-          right.set(r.subarray(start, start + count), dest);
-        }
-      },
-      (err) => {
-        failed = true;
-        reject(err);
+  let decodeError: unknown = null;
+  const totalPackets = packed.offsets.length - 1;
+  const unpacker = new Unpacker(
+    bytes,
+    packed.offsets,
+    0,
+    (at, l, r) => {
+      if (at >= totalSamples) return;
+      const start = Math.max(0, -at);
+      const dest = Math.max(0, at);
+      const count = Math.min(l.length - start, totalSamples - dest);
+      if (count > 0) {
+        left.set(l.subarray(start, start + count), dest);
+        right.set(r.subarray(start, start + count), dest);
       }
-    );
-    unpacker.until(totalPackets);
-    // Flush decoder cleanly
-    setTimeout(() => {
-      if (!failed) {
-        unpacker.close();
-        resolve();
+    },
+    (err) => {
+      decodeError = err;
+    }
+  );
+
+  try {
+    // Feed in paced batches so the WebCodecs decoder queue never overflows
+    const step = 200;
+    for (let p = 0; p < totalPackets && !decodeError; p += step) {
+      unpacker.until(Math.min(totalPackets - 1, p + step - 1));
+      while (unpacker.queueSize > 60 && !decodeError) {
+        await new Promise((r) => setTimeout(r, 4));
       }
-    }, 250);
-  });
+    }
+    if (!decodeError) {
+      await unpacker.flush();
+    }
+    if (decodeError) throw decodeError;
+  } finally {
+    unpacker.close();
+  }
 
   return { left, right };
 }

@@ -102,6 +102,16 @@ export class Unpacker {
     }
   }
 
+  get queueSize() {
+    return this.decoder.decodeQueueSize;
+  }
+
+  async flush() {
+    if (this.decoder.state === "configured") {
+      await this.decoder.flush();
+    }
+  }
+
   close() {
     if (this.decoder.state !== "closed") this.decoder.close();
   }

@@ -102,19 +102,24 @@ export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamP
     void Promise.all([findRecording(id), pickModel(), listCloudSongs()]).then(
       async ([found, best, cloud]) => {
         if (gone) return;
-        const hasCloud = cloud.songs.some((s) => s.id === id);
+        const cloudEntry = cloud.songs.find((s) => s.id === id);
+        const hasCloud = Boolean(cloudEntry);
         setRecording(found ?? null);
         setIsSyncedInCloud(hasCloud);
         setModel(best);
         setReady(true);
 
         // If not stored locally on this device (e.g. iPhone) but synced in cloud, fetch & cache it!
-        if (!found && hasCloud) {
+        if (!found && cloudEntry) {
           setCloudLoadingPct(0.05);
           try {
-            const loaded = await fetchCloudRecording(id, (pct) => {
-              if (!gone) setCloudLoadingPct(pct);
-            });
+            const loaded = await fetchCloudRecording(
+              id,
+              (pct) => {
+                if (!gone) setCloudLoadingPct(pct);
+              },
+              cloudEntry.syncedAt
+            );
             if (!gone) {
               setCloudRec(loaded);
               setCloudLoadingPct(null);
