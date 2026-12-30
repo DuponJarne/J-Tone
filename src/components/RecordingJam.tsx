@@ -1,11 +1,21 @@
 "use client";
 
 import { type CSSProperties, type DragEvent, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Link2, Loader2, Pencil, Play, Square, Trash2, Youtube } from "lucide-react";
+import { ArrowRight, Check, Cloud, CloudOff, Link2, Loader2, Pencil, Play, Smartphone, Square, Trash2, Youtube } from "lucide-react";
 import { BurnedDisc } from "@/components/cd/BurnedDisc";
 import { Scribble } from "@/components/cd/Scribble";
 import { type MeterId, noteName } from "@/lib/jamData";
 import { chartToStyle, parseBars } from "@/lib/songChart";
+import {
+  CLOUD_STEMS,
+  type CachedCloudRecording,
+  type CloudStem,
+  CloudStemPlayer,
+  deleteCloudRecording,
+  fetchCloudRecording,
+  listCloudSongs,
+  syncRecordingToCloud,
+} from "@/lib/recording/cloudSync";
 import { type GuitarStereoMode, StemPlayer } from "@/lib/recording/player";
 import {
   MAX_MINUTES,
@@ -63,6 +73,9 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamProps) {
   const id = recordingId(artist, song);
   const [recording, setRecording] = useState<Recording | null>(null);
+  const [cloudRec, setCloudRec] = useState<CachedCloudRecording | null>(null);
+  const [cloudLoadingPct, setCloudLoadingPct] = useState<number | null>(null);
+  const [isSyncedInCloud, setIsSyncedInCloud] = useState(false);
   const [model, setModel] = useState<Model | null>(null);
   const [quality, setQuality] = useState<Model>(() => {
     if (typeof window === "undefined") return "htdemucs_6s";
@@ -84,12 +97,37 @@ export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamP
 
   useEffect(() => {
     let gone = false;
-    void Promise.all([findRecording(id), pickModel()]).then(([found, best]) => {
-      if (gone) return;
-      setRecording(found ?? null);
-      setModel(best);
-      setReady(true);
-    });
+    setCloudRec(null);
+    setCloudLoadingPct(null);
+    void Promise.all([findRecording(id), pickModel(), listCloudSongs()]).then(
+      async ([found, best, cloud]) => {
+        if (gone) return;
+        const hasCloud = cloud.songs.some((s) => s.id === id);
+        setRecording(found ?? null);
+        setIsSyncedInCloud(hasCloud);
+        setModel(best);
+        setReady(true);
+
+        // If not stored locally on this device (e.g. iPhone) but synced in cloud, fetch & cache it!
+        if (!found && hasCloud) {
+          setCloudLoadingPct(0.05);
+          try {
+            const loaded = await fetchCloudRecording(id, (pct) => {
+              if (!gone) setCloudLoadingPct(pct);
+            });
+            if (!gone) {
+              setCloudRec(loaded);
+              setCloudLoadingPct(null);
+            }
+          } catch {
+            if (!gone) {
+              setCloudLoadingPct(null);
+              setError("Could not download synced song from cloud.");
+            }
+          }
+        }
+      }
+    );
     return () => {
       gone = true;
       job.current?.abort();
@@ -246,10 +284,45 @@ export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamP
         recording={recording}
         artist={artist}
         song={song}
+        initialSynced={isSyncedInCloud}
+        onSyncedChange={setIsSyncedInCloud}
         onOpenScale={onOpenScale}
         onForget={() => {
           void forgetRecording(id);
           setRecording(null);
+        }}
+      />
+    );
+  }
+
+  if (cloudLoadingPct !== null) {
+    return (
+      <div className="rec-drop">
+        <div className="rec-disc" data-busy="true" aria-hidden="true">
+          <BurnedDisc artist={artist} song={song} />
+        </div>
+        <div className="min-w-0">
+          <h3 className="mk-big mk">Loading from cloud...</h3>
+          <p className="mt-2 text-sm tabular-nums text-ink-muted">
+            {Math.round(cloudLoadingPct * 100)}% downloaded — cached locally on your phone after this.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (cloudRec) {
+    return (
+      <CloudPlayer
+        key={`cloud-${id}`}
+        recording={cloudRec}
+        artist={artist}
+        song={song}
+        onOpenScale={onOpenScale}
+        onRemoveFromCloud={async () => {
+          await deleteCloudRecording(id);
+          setCloudRec(null);
+          setIsSyncedInCloud(false);
         }}
       />
     );
@@ -492,10 +565,11 @@ export function RecordingJam({ artist, song, meter, onOpenScale }: RecordingJamP
         </div>
       ) : (
         <div className="min-w-0">
-          <h3 className="mk-big mk">This one needs a computer</h3>
+          <h3 className="mk-big mk">Split on your computer first</h3>
           <p className="mt-2 max-w-prose text-sm text-ink-muted">
-            Splitting a song takes a computer with a graphics card, and Chrome or Edge. The band still
-            plays along here.
+            Splitting a song requires a PC with Chrome or Edge. Once split on your computer, click{" "}
+            <strong className="text-ink">Sync to Phone</strong> and it will play right here on your phone
+            with Guitar, Guitar Stereo &amp; Vocals controls.
           </p>
         </div>
       )}
@@ -507,12 +581,16 @@ function Player({
   recording,
   artist,
   song,
+  initialSynced,
+  onSyncedChange,
   onForget,
   onOpenScale,
 }: {
   recording: Recording;
   artist: string;
   song: string;
+  initialSynced: boolean;
+  onSyncedChange: (synced: boolean) => void;
   onForget: () => void;
   onOpenScale: (root: number, scaleId: string) => void;
 }) {
@@ -525,8 +603,46 @@ function Player({
   const [editing, setEditing] = useState(false);
   const [forgetting, setForgetting] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const [syncing, setSyncing] = useState<{ label: string; pct: number } | null>(null);
+  const [syncErr, setSyncErr] = useState<string | null>(null);
+  const [synced, setSynced] = useState(initialSynced);
   const player = useRef<StemPlayer | null>(null);
   const grid = useRef<HTMLOListElement>(null);
+
+  useEffect(() => {
+    setSynced(initialSynced);
+  }, [initialSynced]);
+
+  const handleSyncToPhone = async () => {
+    if (syncing) return;
+    setSyncErr(null);
+    setSyncing({ label: "Preparing...", pct: 0.05 });
+    try {
+      await syncRecordingToCloud(
+        { ...recording, heard },
+        artist,
+        song,
+        (label, pct) => setSyncing({ label, pct })
+      );
+      setSynced(true);
+      onSyncedChange(true);
+    } catch (err) {
+      setSyncErr(err instanceof Error ? err.message : "Could not sync to cloud.");
+    } finally {
+      setSyncing(null);
+    }
+  };
+
+  const handleUnsyncCloud = async () => {
+    setSyncErr(null);
+    try {
+      await deleteCloudRecording(recording.id);
+      setSynced(false);
+      onSyncedChange(false);
+    } catch {
+      setSyncErr("Could not remove cloud copy.");
+    }
+  };
 
   useEffect(() => {
     const p = new StemPlayer(recording);
@@ -807,22 +923,366 @@ function Player({
         </div>
       </div>
 
-      {forgetting ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="mr-1 text-sm text-ink">Remove the split song and its chords from this computer?</p>
-          <button type="button" className={quiet} onClick={onForget}>
-            Remove
-          </button>
-          <button type="button" className={quiet} onClick={() => setForgetting(false)}>
-            Keep it
-          </button>
+      <div className="space-y-2 border-t border-ink/10 pt-5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {synced ? (
+            <>
+              <span className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3.5 text-sm font-semibold text-emerald-400">
+                <Check className="h-4 w-4" aria-hidden="true" />
+                Synced to Phone
+              </span>
+              <button
+                type="button"
+                className={quiet}
+                disabled={Boolean(syncing)}
+                onClick={() => void handleSyncToPhone()}
+                title="Re-upload updated chords & audio to Supabase"
+              >
+                <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+                {syncing ? `${syncing.label} ${Math.round(syncing.pct * 100)}%` : "Update cloud"}
+              </button>
+              <button
+                type="button"
+                className={quiet}
+                disabled={Boolean(syncing)}
+                onClick={() => void handleUnsyncCloud()}
+              >
+                <CloudOff className="h-3.5 w-3.5" aria-hidden="true" />
+                Remove from phone
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className={quiet}
+              disabled={Boolean(syncing)}
+              onClick={() => void handleSyncToPhone()}
+            >
+              {syncing ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  <span>
+                    {syncing.label} {Math.round(syncing.pct * 100)}%
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Sync to Phone</span>
+                </>
+              )}
+            </button>
+          )}
+
+          {forgetting ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="mr-1 text-sm text-ink">Remove the split song and its chords from this computer?</p>
+              <button type="button" className={quiet} onClick={onForget}>
+                Remove
+              </button>
+              <button type="button" className={quiet} onClick={() => setForgetting(false)}>
+                Keep it
+              </button>
+            </div>
+          ) : (
+            <button type="button" className={quiet} onClick={() => setForgetting(true)}>
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Remove from PC
+            </button>
+          )}
         </div>
-      ) : (
-        <button type="button" className={quiet} onClick={() => setForgetting(true)}>
-          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-          Remove this recording
+        {syncErr && (
+          <p className="text-sm font-semibold text-red-400" role="alert">
+            {syncErr}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const CLOUD_LABELS: Record<CloudStem, string> = {
+  guitar: "Guitar",
+  vocals: "Vocals",
+  band: "Band",
+};
+
+function CloudPlayer({
+  recording,
+  artist,
+  song,
+  onOpenScale,
+  onRemoveFromCloud,
+}: {
+  recording: CachedCloudRecording;
+  artist: string;
+  song: string;
+  onOpenScale: (root: number, scaleId: string) => void;
+  onRemoveFromCloud: () => Promise<void>;
+}) {
+  const { duration, heard } = recording;
+  const [playing, setPlaying] = useState(false);
+  const [at, setAt] = useState(0);
+  const [levels, setLevels] = useState<Record<CloudStem, number>>({
+    guitar: 0,
+    vocals: 1,
+    band: 1,
+  });
+  const [guitarStereo, setGuitarStereo] = useState<GuitarStereoMode>("full");
+  const [removing, setRemoving] = useState(false);
+  const player = useRef<CloudStemPlayer | null>(null);
+  const grid = useRef<HTMLOListElement>(null);
+
+  useEffect(() => {
+    const p = new CloudStemPlayer(recording);
+    p.level("guitar", 0);
+    p.level("vocals", 1);
+    p.level("band", 1);
+    p.onEnd = () => {
+      setPlaying(false);
+      setAt(0);
+    };
+    player.current = p;
+    return () => {
+      p.dispose();
+      player.current = null;
+    };
+  }, [recording]);
+
+  useEffect(() => {
+    if (!playing) return;
+    let frame = 0;
+    const tick = () => {
+      setAt(player.current?.time ?? 0);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
+
+  const toggle = () => {
+    const p = player.current;
+    if (!p) return;
+    if (playing) {
+      p.stop();
+      setPlaying(false);
+    } else {
+      setPlaying(true);
+      void p.play();
+    }
+  };
+
+  const seek = (to: number) => {
+    setAt(to);
+    player.current?.seek(to);
+  };
+
+  const { bars, barTimes } = heard;
+  const style = useMemo(
+    () =>
+      chartToStyle(
+        { artist, song, ...heard, groove: "rock", parts: [{ name: "Song", bars: heard.bars.join(" | ") }] },
+        null
+      ),
+    [artist, song, heard]
+  );
+  const bar = barTimes.findLastIndex((t) => t <= at + 0.05);
+  const chords = bars[bar]?.split(" ") ?? [];
+  const inBar = (at - barTimes[bar]) / (barTimes[bar + 1] - barTimes[bar]);
+  const chord = chords[Math.min(chords.length - 1, Math.floor(inBar * chords.length))];
+
+  useEffect(() => {
+    const list = grid.current;
+    const cell = list?.children[bar] as HTMLElement | undefined;
+    if (!list || !cell || !playing) return;
+    const top = cell.offsetTop - list.offsetTop;
+    if (top < list.scrollTop || top + cell.offsetHeight > list.scrollTop + list.clientHeight) {
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      list.scrollTo({ top: top - 8, behavior: calm ? "auto" : "smooth" });
+    }
+  }, [bar, playing]);
+
+  return (
+    <div className="mt-6 space-y-8">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button type="button" className={main} onClick={toggle}>
+          {playing ? <Square className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
+          {playing ? "Stop" : "Play along"}
         </button>
-      )}
+        <label className="flex min-w-56 flex-1 items-center gap-3 text-sm tabular-nums text-ink-muted">
+          <span className="sr-only">Place in the song</span>
+          {clock(at)}
+          <input
+            type="range"
+            min={0}
+            max={duration}
+            step={0.1}
+            value={at}
+            aria-valuetext={`${clock(at)} of ${clock(duration)}`}
+            onChange={(e) => seek(Number(e.target.value))}
+            className="min-w-0 flex-1 accent-red-600"
+          />
+          {clock(duration)}
+        </label>
+      </div>
+
+      <div className="grid gap-8 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+        <div className="rec-mixer" role="group" aria-label="How loud everyone plays">
+          {CLOUD_STEMS.map((stem) => (
+            <label key={stem} data-off={levels[stem] === 0 || undefined}>
+              <span className="mk">{CLOUD_LABELS[stem]}</span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={levels[stem]}
+                aria-label={CLOUD_LABELS[stem]}
+                aria-valuetext={levels[stem] === 0 ? "Off" : `${Math.round(levels[stem] * 100)}%`}
+                onChange={(e) => {
+                  const value = Number(e.target.value);
+                  setLevels({ ...levels, [stem]: value });
+                  player.current?.level(stem, value);
+                }}
+                className="min-w-0 accent-red-600"
+              />
+              <small>
+                {levels[stem] === 0 ? (stem === "guitar" ? "You" : "Off") : `${Math.round(levels[stem] * 100)}`}
+              </small>
+            </label>
+          ))}
+
+          {/* Real-time Stereo Focus op het Guitar-spoor (werkt ook op iPhone!) */}
+          <div className="mt-2 border-t border-ink/10 pt-3">
+            <div className="mb-1.5 flex items-center justify-between text-[11px] text-ink-muted">
+              <span className="font-mono font-semibold tracking-wider uppercase">
+                Guitar Stereo
+              </span>
+              <span className="font-mono text-[10px]">
+                {guitarStereo === "full"
+                  ? "Full stereo"
+                  : guitarStereo === "sides"
+                    ? "L/R Rhythm (no center)"
+                    : guitarStereo === "center"
+                      ? "Center Lead only"
+                      : guitarStereo === "left"
+                        ? "Left guitar only"
+                        : "Right guitar only"}
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-1">
+              {(
+                [
+                  { id: "full", label: "Full" },
+                  { id: "sides", label: "Sides" },
+                  { id: "center", label: "Mid" },
+                  { id: "left", label: "L" },
+                  { id: "right", label: "R" },
+                ] as Array<{ id: GuitarStereoMode; label: string }>
+              ).map((opt) => {
+                const active = guitarStereo === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setGuitarStereo(opt.id);
+                      player.current?.guitarStereo(opt.id);
+                      if (opt.id !== "full" && levels.guitar === 0) {
+                        const next = { ...levels, guitar: 0.8 };
+                        setLevels(next);
+                        player.current?.level("guitar", 0.8);
+                      }
+                    }}
+                    className={`cursor-pointer rounded-md border py-1 font-mono text-[11px] font-bold transition-colors ${
+                      active
+                        ? "border-red-600 bg-red-800 text-white"
+                        : "border-ink/15 text-ink-muted hover:border-ink/35 hover:text-ink"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="rec-now">
+          <strong>{chord ?? bars[0]}</strong>
+          <p className="text-sm text-ink-muted">
+            {bar < 0 ? (
+              "The first chord"
+            ) : bars[bar + 1] ? (
+              <>
+                Next bar: <b className="text-ink">{bars[bar + 1]}</b>
+              </>
+            ) : (
+              "Last bar"
+            )}
+          </p>
+          <p className="mt-2 text-sm text-ink-muted">
+            {noteName(heard.key, style.flats)} {heard.mode}, {heard.bpm} BPM, {heard.meter}
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <ol ref={grid} className="rec-bars" aria-label="Chords per bar">
+          {bars.map((name, i) => (
+            <li key={i}>
+              <button
+                type="button"
+                aria-current={i === bar || undefined}
+                aria-label={`Bar ${i + 1}, ${name}, play from ${clock(barTimes[i])}`}
+                onClick={() => seek(barTimes[i])}
+              >
+                {name}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div>
+        <h3 className="mk">To solo over it</h3>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {style.recommendedScales.map((rec) => {
+            const root = (heard.key + (rec.rootOffset ?? 0)) % 12;
+            return (
+              <button
+                key={`${rec.scaleId}-${rec.label}`}
+                type="button"
+                className={quiet}
+                onClick={() => onOpenScale(root, rec.scaleId)}
+              >
+                {noteName(root, style.flats)} {rec.label}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2.5 border-t border-ink/10 pt-5">
+        <span className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3.5 text-xs font-semibold text-emerald-400">
+          <Cloud className="h-3.5 w-3.5" aria-hidden="true" />
+          Synced &amp; cached on device
+        </span>
+        <button
+          type="button"
+          className={quiet}
+          disabled={removing}
+          onClick={async () => {
+            setRemoving(true);
+            await onRemoveFromCloud();
+            setRemoving(false);
+          }}
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          {removing ? "Removing..." : "Remove from cloud"}
+        </button>
+      </div>
     </div>
   );
 }
